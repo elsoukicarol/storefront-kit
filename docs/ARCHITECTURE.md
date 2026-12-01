@@ -1,0 +1,167 @@
+# Architecture & design decisions
+
+Living document. It records the decisions approved before Phase 1, and the README's
+"Design decisions" section will be built from it.
+
+## Layering
+
+```
+src/
+├── app/         Routes and UI (storefront, (auth), admin, api). Thin: parse → call server → render.
+├── components/  UI components. Semantic theme tokens only (no colors or brand strings).
+├── lib/         Pure domain logic: brand, money, pricing, discounts, tax, shipping,
+│                inventory rules, permissions, order state machine. No Next.js, no Prisma.
+│                Unit-tested with Vitest.
+├── server/      "server-only": DB access (Prisma), services, server actions, auth guards,
+│                provider adapters (payments, email, storage), rate limiting.
+└── generated/   Prisma client (git-ignored, generated on install).
+```
+
+Other top-level folders: `brand.config.ts`, `content/` (default page copy, seeded),
+`examples/` (alternate brands), `prisma/` (schema, migrations, seed), `scripts/`
+(CLIs and checks) and `tests/e2e/` (Playwright).
+
+## Branding
+
+- `brand.config.ts` is validated by `brandSchema` (`src/lib/brand/schema.ts`).
+- Admin edits are stored as a deep-partial JSON in `StoreSettings.brandOverrides` and
+  validated by `brandOverridesSchema`, which is derived from the same schema, so the two
+  can't drift apart.
+- `resolveBrand()` merges overrides over the config **key by key**: an invalid stored
+  value for one key (e.g. after a schema change) is dropped and logged, and the rest still
+  apply. The store never goes down because of a bad setting.
+- `getBrand()` is a cached (`"use cache"`) server function tagged `brand`. Settings
+  mutations call `updateTag("brand")`. A 1-minute lifetime catches out-of-band DB edits.
+  If the DB is unreachable it falls back to the config and caches the fallback for only
+  seconds.
+- Theme: `brandToCssVariables()` turns the palette into shadcn token variables, injected
+  as one `<style>` in the root layout. Text colors (`*-foreground`) are **derived** for
+  WCAG AA contrast, so an owner can't pick an unreadable button. Borders and chart
+  colors are mixed from the palette.
+- Fonts: a curated set bundled with `next/font` (`preload: false`), chosen by key. This
+  avoids runtime calls to third-party font CDNs.
+- `npm run check:brand` (part of `npm run lint` and CI) rejects hex/rgb/oklch colors,
+  Tailwind palette classes and brand strings in `src/app` and `src/components`.
+- Payment defaults in the config only **seed** the DB. At runtime the
+  `PaymentMethodSetting` table is the source of truth.
+
+## Data model highlights
+
+- **Money** is integer minor units. Unless a field says otherwise, amounts are in the
+  **base currency**.
+- **Variants carry price, SKU and stock.** Every product has at least one variant, and
+  simple products have one default variant. `Product.priceMin/MaxCents` are copied from
+  the variants for sorting and filtering.
+- **Orders snapshot** titles, SKUs, prices, unit costs, category, addresses, currency and
+  exchange rate. Deleting a product nulls `OrderItem.variantId` and history stays intact.
+- **Inventory** is decremented when an order is **placed** (`PENDING`), in the same
+  transaction, with a conditional update (`stock >= qty OR allowBackorder`). That is what
+  stops two buyers getting the last item. Unpaid orders past `reservationExpiresAt` are
+  cancelled and their stock restored. Every change writes an `InventoryMovement`.
+- **Stripe webhooks** are the source of truth for paid and refunded status, and are made
+  idempotent by `ProcessedWebhookEvent`.
+- **Soft references for actors**: `actorId` / `createdById` are plain ids, so removing
+  staff never breaks the audit trail. Audit rows also snapshot the actor's email.
+- **Constraints Prisma can't express** (CHECKs on money, quantities, ratings, the
+  singleton settings row; order numbers starting at 1001) are in the init migration's
+  SQL. Trigram (`pg_trgm`) GIN indexes power fuzzy admin search.
+
+## Multi-currency
+
+- One **base currency** (from the brand config) is used for costs, analytics and
+  reports.
+- The admin enables extra currencies (`Currency`), each with an exchange rate and a
+  rounding rule (`none`, `whole`, `x.99`, `x.95`).
+- Each variant has a base price plus **optional manual prices per currency**
+  (`VariantPrice`). If there's no manual price, the base price is converted and rounded.
+- Shipping rates and fixed-amount discounts are stored in base currency and converted the
+  same way.
+- The customer picks a currency (cookie, or saved on the user). The cart, checkout and
+  Stripe session use it.
+- Orders store `currency`, `exchangeRate` and `baseTotalCents`, so dashboards always add
+  up in base currency.
+
+## Payment methods
+
+- `PaymentMethodSetting` has one row per method (`STRIPE`, `CASH_ON_DELIVERY`,
+  `BANK_TRANSFER`). Each row holds: enabled, display name, instructions, min/max order
+  total and allowed countries. Only the **OWNER** can edit these.
+- Checkout lists only methods that are enabled **and** configured. The server rejects any
+  other method.
+- Stripe Checkout uses dynamic payment methods: cards, wallets, PayPal, Klarna, iDEAL and
+  others are switched on in the Stripe dashboard, with no code changes. Keys stay in env
+  vars. The admin only shows a connection check.
+
+## Roles & permissions
+
+Code checks **permissions**, never role names. The role → permission matrix lives in
+`src/lib/permissions` and is enforced in `requirePermission()` / `adminAction()` on the
+server for every admin page, server action and route handler.
+
+| Permission                                                          | OWNER | ADMIN |       STAFF       | CUSTOMER |
+| ------------------------------------------------------------------- | :---: | :---: | :---------------: | :------: |
+| `admin.access`                                                      |  ✅   |  ✅   |        ✅         |    —     |
+| `dashboard.view`                                                    |  ✅   |  ✅   |        ✅         |    —     |
+| `analytics.viewProfit` (cost, margin, profit)                       |  ✅   |  ✅   |        ❌         |    —     |
+| `reports.export`                                                    |  ✅   |  ✅   |        ❌         |    —     |
+| `products.read` / `products.write` / import & export                |  ✅   |  ✅   |        ✅         |    —     |
+| `products.delete` (hard delete)                                     |  ✅   |  ✅   | ❌ (archive only) |    —     |
+| `inventory.adjust`                                                  |  ✅   |  ✅   |        ✅         |    —     |
+| `catalog.manage` (categories, collections)                          |  ✅   |  ✅   |        ✅         |    —     |
+| `orders.read` / `orders.fulfill` / `orders.cancel`                  |  ✅   |  ✅   |        ✅         |    —     |
+| `orders.create` (manual / draft orders)                             |  ✅   |  ✅   |        ✅         |    —     |
+| `orders.refund`                                                     |  ✅   |  ✅   |        ❌         |    —     |
+| `customers.read` / `customers.write` (notes, tags)                  |  ✅   |  ✅   |        ✅         |    —     |
+| `customers.disable` / `customers.export`                            |  ✅   |  ✅   |        ❌         |    —     |
+| `reviews.moderate`                                                  |  ✅   |  ✅   |        ✅         |    —     |
+| `marketing.manage` (discounts, abandoned carts, banners)            |  ✅   |  ✅   |        ❌         |    —     |
+| `content.manage` (pages, navigation, email templates)               |  ✅   |  ✅   |        ❌         |    —     |
+| `settings.manage` (brand, currencies, shipping, tax, notifications) |  ✅   |  ✅   |        ❌         |    —     |
+| `settings.payments`                                                 |  ✅   |  ❌   |        ❌         |    —     |
+| `staff.manage` (invite, change role, deactivate)                    |  ✅   |  ❌   |        ❌         |    —     |
+| `audit.view`                                                        |  ✅   |  ✅   |        ❌         |    —     |
+
+STAFF see the dashboard without profit figures. Hard-coded guards:
+
+- Nobody can change their own role or deactivate themselves.
+- The last active OWNER can't be demoted or deactivated.
+- Only an OWNER can grant OWNER.
+- Role and `isActive` are re-read from the DB on every admin request (Auth.js uses JWT
+  sessions because of the Credentials provider), so revoking access takes effect
+  immediately.
+
+## Other decisions
+
+- **Discount stacking**: at most one code plus the best automatic discount, and only when
+  both are marked combinable. Free shipping always combines. Buy X get Y discounts the
+  cheapest qualifying items in the target set.
+- **Categories**: one (nested) category per product. Collections cover many-to-many.
+- **Conversion rate**: paid orders ÷ unique daily visitors, counted by a first-party,
+  cookie-deduplicated counter (`DailyTraffic`). There is no third-party analytics.
+- **Abandoned carts**: checkout started (email known) and no order after N hours. Guests
+  who never reach checkout aren't tracked.
+- **Reviews**: logged-in customers, one per product, moderated, with a verified-purchase
+  badge. The whole feature is toggled with `features.reviews` (config default, admin
+  override).
+- **Tax**: rates by country/region, with region rates overriding country rates. Prices
+  are either tax-inclusive or tax-exclusive store-wide. There are no per-product tax
+  classes.
+- **Scheduled publishing** is checked at query time (`publishAt <= now()`), so no cron
+  job is needed.
+- **Providers**: S3-compatible storage (UploadThing adapter too), Resend in production and
+  Mailpit locally, and a Postgres-backed rate limiter. All sit behind interfaces in
+  `src/server/providers`.
+- **Next.js 16 Cache Components** are on: brand and settings reads are cached and tagged,
+  and anything per-request (cart, session) streams inside `<Suspense>`.
+
+## Versions (pinned at scaffold time)
+
+| Package    | Version  | Note                                                                                                                        |
+| ---------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Next.js    | 16.4     | App Router, Turbopack, Cache Components                                                                                     |
+| React      | 19.3     |                                                                                                                             |
+| TypeScript | 6.0      | 7.x (native compiler) isn't supported by typescript-eslint yet                                                              |
+| Prisma     | 7.10     | `latest` on npm is an 8.0 RC, so we stay on the stable line. Uses the `prisma-client` generator and the `pg` driver adapter |
+| Tailwind   | 4.3      | CSS-first config; tokens in `globals.css`                                                                                   |
+| Zod        | 4.6      |                                                                                                                             |
+| Auth.js    | 5.0 beta | (Phase 3) the App Router line of `next-auth`                                                                                |
