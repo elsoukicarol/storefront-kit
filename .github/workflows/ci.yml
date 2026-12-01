@@ -52,6 +52,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run db:deploy
+      - run: npm run db:seed
       - uses: actions/cache@v4
         with:
           path: .next/cache

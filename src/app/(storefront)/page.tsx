@@ -1,86 +1,139 @@
-import { BrandLogo } from "@/components/brand/brand-logo";
-import { AnnouncementBar } from "@/components/storefront/announcement-bar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import Image from "next/image";
+import Link from "next/link";
+import { Suspense } from "react";
+
+import { Hero } from "@/components/storefront/home/hero";
+import { NewsletterForm } from "@/components/storefront/newsletter-form";
+import { ProductGrid, ProductGridSkeleton } from "@/components/storefront/product-card";
+import { SectionHeading } from "@/components/storefront/section-heading";
+import {
+  getActiveBanners,
+  getBestSellers,
+  getCategoryTree,
+  getHomeCollections,
+} from "@/server/catalog/queries";
+import type { ProductCardData } from "@/server/catalog/types";
+import { getRequestCurrency } from "@/server/currency";
 import { getBrand } from "@/server/settings/brand";
 
-/**
- * Phase 1 placeholder home page: proves that the brand (config + DB overrides)
- * drives the logo, copy, colors, fonts and radius. Replaced by the real
- * storefront home in Phase 2.
- */
+/** Prices depend on the shopper's currency (a cookie), so grids stream in. */
+async function PricedGrid({
+  products,
+  showRating,
+}: {
+  products: ProductCardData[];
+  showRating: boolean;
+}) {
+  const ctx = await getRequestCurrency();
+  return <ProductGrid products={products} ctx={ctx} showRating={showRating} />;
+}
+
 export default async function HomePage() {
-  const brand = await getBrand();
-  const swatches = Object.entries(brand.colors);
+  const [brand, banners, collections, bestSellers, categories] = await Promise.all([
+    getBrand(),
+    getActiveBanners("hero"),
+    getHomeCollections(4),
+    getBestSellers(8),
+    getCategoryTree(),
+  ]);
+  const showRating = brand.features.reviews;
 
   return (
     <>
-      <AnnouncementBar announcement={brand.announcement} />
-      <header className="border-b">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <BrandLogo brand={brand} priority />
-          <Button variant="outline">Sign in</Button>
-        </div>
-      </header>
+      {banners.length > 0 ? (
+        <Hero banners={banners} />
+      ) : (
+        <h1 className="mx-auto max-w-7xl px-4 pt-12 text-4xl font-semibold sm:px-6">
+          {brand.name}
+        </h1>
+      )}
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-16">
-        <section className="rounded-2xl bg-secondary px-8 py-20 text-center text-secondary-foreground">
-          <Badge variant="outline" className="mb-6">
-            {brand.currency.base}
-          </Badge>
-          <h1
-            className="text-4xl font-semibold tracking-tight sm:text-6xl"
-            data-testid="store-name"
+      {collections
+        .filter((c) => c.products.length > 0)
+        .map((collection) => (
+          <section
+            key={collection.id}
+            aria-labelledby={`c-${collection.slug}`}
+            className="mx-auto max-w-7xl px-4 pt-20 sm:px-6"
           >
-            {brand.name}
-          </h1>
-          <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">{brand.tagline}</p>
-          <div className="mt-8 flex justify-center gap-3">
-            <Button size="lg">Shop now</Button>
-            <Button size="lg" variant="secondary">
-              Our story
-            </Button>
+            <SectionHeading
+              id={`c-${collection.slug}`}
+              title={collection.title}
+              description={collection.description}
+              href={`/collections/${collection.slug}`}
+            />
+            <Suspense fallback={<ProductGridSkeleton count={4} />}>
+              <PricedGrid products={collection.products} showRating={showRating} />
+            </Suspense>
+          </section>
+        ))}
+
+      {categories.length > 0 && (
+        <section
+          aria-labelledby="shop-by-category"
+          className="mx-auto max-w-7xl px-4 pt-20 sm:px-6"
+        >
+          <SectionHeading id="shop-by-category" title="Shop by category" />
+          <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {categories.map((category) => (
+              <li key={category.id}>
+                <Link
+                  href={`/categories/${category.path.join("/")}`}
+                  className="relative flex aspect-[4/3] flex-col justify-end overflow-hidden rounded-xl bg-muted p-5 transition-colors hover:bg-secondary"
+                >
+                  {category.imageUrl && (
+                    <Image
+                      src={category.imageUrl}
+                      alt=""
+                      fill
+                      sizes="25vw"
+                      className="object-cover opacity-70"
+                    />
+                  )}
+                  <span className="relative font-heading text-xl font-semibold">
+                    {category.name}
+                  </span>
+                  {category.description && (
+                    <span className="relative mt-1 line-clamp-2 text-sm text-muted-foreground">
+                      {category.description}
+                    </span>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {bestSellers.length > 0 && (
+        <section aria-labelledby="best-sellers" className="mx-auto max-w-7xl px-4 pt-20 sm:px-6">
+          <SectionHeading
+            id="best-sellers"
+            title="Best sellers"
+            href="/collections/all?sort=best-selling"
+          />
+          <Suspense fallback={<ProductGridSkeleton />}>
+            <PricedGrid products={bestSellers} showRating={showRating} />
+          </Suspense>
+        </section>
+      )}
+
+      <section
+        aria-labelledby="newsletter-heading"
+        className="mx-auto max-w-7xl px-4 pt-20 sm:px-6"
+      >
+        <div className="flex flex-col items-start gap-6 rounded-2xl bg-primary p-8 text-primary-foreground sm:p-12 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-lg">
+            <h2 id="newsletter-heading" className="text-2xl font-semibold sm:text-3xl">
+              Stay in the loop
+            </h2>
+            <p className="mt-2 opacity-90">
+              New arrivals, restocks and subscriber-only offers, straight to your inbox.
+            </p>
           </div>
-        </section>
-
-        <section className="mt-16 grid gap-6 sm:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Brand palette</CardTitle>
-              <CardDescription>Generated from your brand settings.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid grid-cols-4 gap-3">
-              {swatches.map(([name]) => (
-                <div key={name} className="text-center text-xs">
-                  <div
-                    className="mb-1 aspect-square rounded-md border border-border"
-                    style={{ background: `var(--${name})` }}
-                  />
-                  {name}
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Contact</CardTitle>
-              <CardDescription>{brand.contact.email}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-1 text-sm text-muted-foreground">
-              {brand.contact.phone && <p>{brand.contact.phone}</p>}
-              {brand.contact.address && <p>{brand.contact.address}</p>}
-            </CardContent>
-          </Card>
-        </section>
-      </main>
-
-      <footer className="bg-foreground text-background">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-8 text-sm">
-          <BrandLogo brand={brand} variant="inverse" />
-          <p>© {brand.name}</p>
+          <NewsletterForm id="home-newsletter" />
         </div>
-      </footer>
+      </section>
     </>
   );
 }

@@ -154,6 +154,42 @@ STAFF see the dashboard without profit figures. Hard-coded guards:
 - **Next.js 16 Cache Components** are on: brand and settings reads are cached and tagged,
   and anything per-request (cart, session) streams inside `<Suspense>`.
 
+## Catalog (Phase 2)
+
+- **Caching**: catalog and content reads in `src/server/catalog/queries.ts` are
+  `"use cache"` functions tagged `catalog` / `content` (plus `product:<slug>`,
+  `page:<slug>`), with short lifetimes so scheduled products go live on time. They return
+  plain objects and never read cookies.
+- **Currency at render time**: cached data carries base prices plus any manual
+  per-currency prices. The shopper's currency comes from a cookie and is applied when
+  rendering (`resolvePrice` in `src/lib/money`). Price-bearing UI therefore streams
+  inside `<Suspense>`, while the page shell (layout, headings, breadcrumbs) is
+  prerendered.
+- **URL-driven listings**: sort, page, price range and attribute filters live in the
+  query string (`f.color=red,blue`) and are parsed defensively by
+  `parseListingParams`. Filters are plain links and a GET form, so they work before
+  JavaScript loads; `rel="nofollow"` keeps crawlers out of filter combinations.
+  Attribute filters require one variant to match all selected options (a red **M**, not a
+  red S plus a blue M).
+- **Search**: a trigger-maintained `tsvector` (title > tags > description, `simple`
+  configuration so it works for any language) with prefix matching, plus `pg_trgm`
+  similarity on titles to tolerate typos. Ranked ids are capped at 500, which is plenty
+  for a single-store catalog.
+- **Price filters** convert the typed amount to base currency and compare against
+  `priceMinCents`. A variant with a manual price in another currency can sit slightly
+  outside the typed range; that's acceptable for a filter, and checkout always uses
+  exact prices.
+- **Not found under streaming**: an unknown or hidden product renders the not-found UI
+  with `noindex`, but the HTTP status stays 200, because the shell has already streamed.
+  This is documented Next.js behavior with Partial Prerendering. Phase 6 can prerender
+  known slugs to return real 404s for the rest.
+- **Rich text** (product descriptions, pages) is sanitized when written
+  (`sanitizeRichText`) and stored as Tiptap JSON plus cached HTML. Default copy in
+  `/content/*.md` uses `{{store.name}}`-style placeholders filled from the brand at seed
+  time.
+- **Passwords** use Node's built-in scrypt (`src/server/auth/password.ts`), with the
+  parameters stored in each hash so they can be raised later.
+
 ## Versions (pinned at scaffold time)
 
 | Package    | Version  | Note                                                                                                                        |

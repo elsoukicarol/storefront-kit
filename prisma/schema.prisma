@@ -315,25 +315,28 @@ model Category {
 }
 
 model Product {
-  id                String        @id @default(cuid())
+  id                String                   @id @default(cuid())
   title             String
-  slug              String        @unique
+  slug              String                   @unique
   description       Json? // Tiptap JSON
   descriptionHtml   String?
-  status            ProductStatus @default(DRAFT)
+  status            ProductStatus            @default(DRAFT)
   publishAt         DateTime? // scheduled publish: visible when ACTIVE and publishAt <= now()
   categoryId        String?
   tags              String[]
   seoTitle          String?
   seoDescription    String?
-  lowStockThreshold Int           @default(5)
-  allowBackorder    Boolean       @default(false)
-  priceMinCents     Int           @default(0) // denormalized from variants (base currency)
-  priceMaxCents     Int           @default(0)
+  lowStockThreshold Int                      @default(5)
+  allowBackorder    Boolean                  @default(false)
+  priceMinCents     Int                      @default(0) // denormalized from variants (base currency)
+  priceMaxCents     Int                      @default(0)
   ratingAvg         Float?
-  ratingCount       Int           @default(0)
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
+  ratingCount       Int                      @default(0)
+  unitsSold         Int                      @default(0) // denormalized; incremented when an order is paid
+  /// Full-text search document (title > tags > description), maintained by a DB trigger.
+  searchVector      Unsupported("tsvector")?
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
 
   category     Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   options      ProductOption[]
@@ -348,6 +351,8 @@ model Product {
   @@index([categoryId])
   @@index([priceMinCents])
   @@index([createdAt])
+  @@index([unitsSold])
+  @@index([searchVector], type: Gin)
   @@index([tags], type: Gin)
   @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "Product_title_trgm_idx")
 }

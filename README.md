@@ -16,6 +16,7 @@ cp .env.example .env
 npm install
 npm run services:up      # Postgres (localhost:5433) + Mailpit (http://localhost:8025)
 npm run db:migrate
+npm run db:seed          # demo catalog, customers and 90 days of orders
 npm run dev              # http://localhost:3000
 ```
 
@@ -29,6 +30,20 @@ npm run dev              # http://localhost:3000
 | `npm test` / `npm run test:e2e`    | Vitest unit tests / Playwright E2E                               |
 | `npm run db:migrate` / `db:studio` | Prisma migrations / Prisma Studio                                |
 | `npm run ci`                       | Everything CI runs before the build                              |
+
+## Demo data
+
+`npm run db:seed` creates the same store every time: 33 products (including a draft, a
+scheduled and an archived one), 90 variants, collections, content pages, EUR/GBP prices,
+shipping zones, tax rates, discount codes, 80 customers, 200 orders over the last 90
+days and reviews. Product images are generated illustrations in `public/demo/`.
+
+Demo logins (password `demo-password-123`, override with `SEED_DEMO_PASSWORD`):
+`owner@example.com`, `admin@example.com`, `staff@example.com`, `customer@example.com`.
+
+Catalog reads are cached by Next.js. After `npm run db:reset`, restart the dev server
+so it doesn't serve data with the old ids. In normal use, admin changes invalidate the
+cache automatically.
 
 ## Rebranding (preview)
 
