@@ -1,0 +1,953 @@
+// Storefront Kit — database schema
+//
+// Conventions
+// - Money is stored as integer minor units (`*Cents`). Unless a field says
+//   otherwise, amounts are in the store's BASE currency.
+// - Orders snapshot everything they need (titles, prices, costs, addresses,
+//   currency + exchange rate) so history never changes when the catalog does.
+// - `actorId` / `createdById` fields are soft references to User ids: deleting
+//   or deactivating a staff member never breaks order or audit history.
+// - Raw SQL extras (extensions, CHECK constraints) live in the migrations.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────── Auth, users, staff ─────────────────────────
+
+enum Role {
+  CUSTOMER
+  STAFF
+  ADMIN
+  OWNER
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  email              String    @unique // normalized lowercase
+  emailVerified      DateTime?
+  name               String?
+  image              String?
+  phone              String?
+  passwordHash       String? // null for OAuth-only accounts
+  role               Role      @default(CUSTOMER)
+  isActive           Boolean   @default(true) // disabled customer / deactivated staff
+  marketingConsent   Boolean   @default(false)
+  marketingConsentAt DateTime?
+  preferredCurrency  String?
+  tags               String[]
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  accounts     Account[]
+  addresses    Address[]
+  orders       Order[]
+  cart         Cart?
+  wishlist     WishlistItem[]
+  reviews      Review[]
+  notesAbout   CustomerNote[] @relation("NoteCustomer")
+  notesWritten CustomerNote[] @relation("NoteAuthor")
+
+  @@index([role])
+  @@index([email(ops: raw("gin_trgm_ops"))], type: Gin, map: "User_email_trgm_idx")
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "User_name_trgm_idx")
+  @@index([createdAt])
+}
+
+/// Auth.js OAuth accounts (Google).
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+/// Email verification and password reset. Only token hashes are stored.
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  purpose    String // "verify-email" | "password-reset"
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model StaffInvite {
+  id          String    @id @default(cuid())
+  email       String
+  role        Role
+  tokenHash   String    @unique
+  invitedById String
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([email])
+}
+
+model Address {
+  id                String  @id @default(cuid())
+  userId            String
+  firstName         String
+  lastName          String
+  company           String?
+  line1             String
+  line2             String?
+  city              String
+  region            String? // ISO 3166-2 subdivision, e.g. "US-CA"
+  postalCode        String
+  country           String // ISO 3166-1 alpha-2
+  phone             String?
+  isDefaultShipping Boolean @default(false)
+  isDefaultBilling  Boolean @default(false)
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model CustomerNote {
+  id         String   @id @default(cuid())
+  customerId String
+  authorId   String?
+  body       String
+  createdAt  DateTime @default(now())
+  customer   User     @relation("NoteCustomer", fields: [customerId], references: [id], onDelete: Cascade)
+  author     User?    @relation("NoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([customerId, createdAt])
+}
+
+// ───────────────────────── Settings & content ─────────────────────────
+
+/// Singleton row (id = 1).
+model StoreSettings {
+  id                         Int       @id @default(1)
+  /// DeepPartial<BrandConfig>: validated by the same Zod schema as brand.config.ts
+  /// and merged over it at runtime (see src/lib/brand/resolve.ts).
+  brandOverrides             Json      @default("{}")
+  isLive                     Boolean   @default(false) // false = "coming soon" for the public
+  pricesIncludeTax           Boolean   @default(false)
+  orderNumberPrefix          String    @default("#")
+  checkoutReservationMinutes Int       @default(30)
+  alertEmail                 String?
+  alertOnNewOrder            Boolean   @default(true)
+  alertOnLowStock            Boolean   @default(true)
+  abandonedCartEmailEnabled  Boolean   @default(false)
+  abandonedCartDelayHours    Int       @default(4)
+  onboardingDismissedAt      DateTime?
+  updatedAt                  DateTime  @updatedAt
+}
+
+/// Extra currencies the store sells in. The base currency comes from the brand
+/// config and always has rate 1. Prices without a manual VariantPrice are
+/// converted with `exchangeRate` and rounded with `rounding`.
+model Currency {
+  code         String   @id // ISO 4217
+  isEnabled    Boolean  @default(true)
+  exchangeRate Decimal  @db.Decimal(18, 8) // units of this currency per 1 unit of base
+  rounding     String   @default("none") // "none" | "whole" | "x.99" | "x.95"
+  position     Int      @default(0)
+  updatedAt    DateTime @updatedAt
+
+  variantPrices VariantPrice[]
+}
+
+enum PaymentMethod {
+  STRIPE
+  CASH_ON_DELIVERY
+  BANK_TRANSFER
+  MANUAL // admin-recorded payment (draft orders)
+}
+
+/// Which payment methods this store offers at checkout. Seeded from the brand
+/// config; editable by the OWNER. Secrets (Stripe keys) stay in env vars.
+model PaymentMethodSetting {
+  method        PaymentMethod @id
+  isEnabled     Boolean       @default(false)
+  displayName   String
+  instructions  String? // shown at checkout / in the confirmation email (e.g. bank details)
+  minOrderCents Int?
+  maxOrderCents Int?
+  countries     String[] // ISO codes; empty = everywhere
+  position      Int           @default(0)
+  updatedAt     DateTime      @updatedAt
+}
+
+/// Every uploaded file, independent of the storage provider.
+model MediaAsset {
+  id           String   @id @default(cuid())
+  storageKey   String   @unique
+  url          String
+  mimeType     String
+  sizeBytes    Int
+  width        Int?
+  height       Int?
+  alt          String?
+  uploadedById String?
+  createdAt    DateTime @default(now())
+
+  productImages ProductImage[]
+}
+
+/// About, FAQ, Shipping, Returns, Privacy, Terms… seeded from /content/*.md.
+model Page {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  title          String
+  content        Json // Tiptap JSON
+  contentHtml    String // sanitized render cache
+  seoTitle       String?
+  seoDescription String?
+  isPublished    Boolean  @default(true)
+  updatedAt      DateTime @updatedAt
+}
+
+/// Home hero slides and promo banners.
+model Banner {
+  id             String    @id @default(cuid())
+  placement      String    @default("hero") // "hero" | "promo"
+  title          String
+  subtitle       String?
+  ctaLabel       String?
+  ctaHref        String?
+  imageUrl       String?
+  mobileImageUrl String?
+  position       Int       @default(0)
+  isActive       Boolean   @default(true)
+  startsAt       DateTime?
+  endsAt         DateTime?
+
+  @@index([placement, position])
+}
+
+enum MenuLocation {
+  HEADER
+  FOOTER
+}
+
+model MenuItem {
+  id       String       @id @default(cuid())
+  location MenuLocation
+  label    String
+  href     String
+  parentId String?
+  position Int          @default(0)
+  parent   MenuItem?    @relation("MenuTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children MenuItem[]   @relation("MenuTree")
+
+  @@index([location, position])
+}
+
+enum EmailTemplateKey {
+  ORDER_CONFIRMATION
+  SHIPPING_CONFIRMATION
+  REFUND
+  PASSWORD_RESET
+  ABANDONED_CART
+  STAFF_INVITE
+  NEW_ORDER_ALERT
+  LOW_STOCK_ALERT
+}
+
+/// Editable copy layered onto the React Email layouts (which stay in code).
+model EmailTemplate {
+  key       EmailTemplateKey @id
+  subject   String
+  preheader String?
+  heading   String
+  body      String // markdown with {{placeholders}}, validated per key
+  isEnabled Boolean          @default(true)
+  updatedAt DateTime         @updatedAt
+}
+
+model NewsletterSubscriber {
+  id               String    @id @default(cuid())
+  email            String    @unique
+  userId           String?
+  source           String    @default("footer")
+  subscribedAt     DateTime  @default(now())
+  unsubscribedAt   DateTime?
+  unsubscribeToken String    @unique @default(cuid())
+}
+
+// ───────────────────────── Catalog ─────────────────────────
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+model Category {
+  id             String     @id @default(cuid())
+  name           String
+  slug           String     @unique
+  description    String?
+  imageUrl       String?
+  parentId       String?
+  position       Int        @default(0)
+  seoTitle       String?
+  seoDescription String?
+  parent         Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children       Category[] @relation("CategoryTree")
+  products       Product[]
+
+  @@index([parentId, position])
+}
+
+model Product {
+  id                String        @id @default(cuid())
+  title             String
+  slug              String        @unique
+  description       Json? // Tiptap JSON
+  descriptionHtml   String?
+  status            ProductStatus @default(DRAFT)
+  publishAt         DateTime? // scheduled publish: visible when ACTIVE and publishAt <= now()
+  categoryId        String?
+  tags              String[]
+  seoTitle          String?
+  seoDescription    String?
+  lowStockThreshold Int           @default(5)
+  allowBackorder    Boolean       @default(false)
+  priceMinCents     Int           @default(0) // denormalized from variants (base currency)
+  priceMaxCents     Int           @default(0)
+  ratingAvg         Float?
+  ratingCount       Int           @default(0)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  category     Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  options      ProductOption[]
+  variants     ProductVariant[]
+  images       ProductImage[]
+  collections  CollectionProduct[]
+  reviews      Review[]
+  wishlistedBy WishlistItem[]
+  discounts    DiscountProduct[]
+
+  @@index([status, publishAt])
+  @@index([categoryId])
+  @@index([priceMinCents])
+  @@index([createdAt])
+  @@index([tags], type: Gin)
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "Product_title_trgm_idx")
+}
+
+/// e.g. "Size", "Color"
+model ProductOption {
+  id        String               @id @default(cuid())
+  productId String
+  name      String
+  position  Int                  @default(0)
+  product   Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
+  values    ProductOptionValue[]
+
+  @@unique([productId, name])
+}
+
+/// e.g. "M", "Red". Also the "attributes" used by storefront filters.
+model ProductOptionValue {
+  id       String               @id @default(cuid())
+  optionId String
+  value    String
+  position Int                  @default(0)
+  option   ProductOption        @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  variants VariantOptionValue[]
+
+  @@unique([optionId, value])
+}
+
+/// Every product has at least one variant; simple products have one default variant.
+model ProductVariant {
+  id                  String  @id @default(cuid())
+  productId           String
+  title               String // "M / Red" or "Default"
+  sku                 String? @unique
+  barcode             String?
+  priceCents          Int // base currency
+  compareAtPriceCents Int?
+  costCents           Int? // base currency, for profit
+  weightGrams         Int?
+  stock               Int     @default(0) // available to sell; decremented when an order is placed
+  imageId             String?
+  position            Int     @default(0)
+  isDefault           Boolean @default(false)
+
+  product      Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
+  image        ProductImage?        @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  optionValues VariantOptionValue[]
+  prices       VariantPrice[]
+  movements    InventoryMovement[]
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
+
+  @@index([productId, position])
+  @@index([stock])
+}
+
+/// Manual price for a variant in a non-base currency. When absent, the base
+/// price is converted with Currency.exchangeRate.
+model VariantPrice {
+  variantId           String
+  currency            String
+  priceCents          Int
+  compareAtPriceCents Int?
+  variant             ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  currencyRef         Currency       @relation(fields: [currency], references: [code], onDelete: Cascade)
+
+  @@id([variantId, currency])
+  @@index([currency])
+}
+
+model VariantOptionValue {
+  variantId     String
+  optionValueId String
+  variant       ProductVariant     @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  optionValue   ProductOptionValue @relation(fields: [optionValueId], references: [id], onDelete: Cascade)
+
+  @@id([variantId, optionValueId])
+  @@index([optionValueId])
+}
+
+model ProductImage {
+  id        String           @id @default(cuid())
+  productId String
+  mediaId   String
+  alt       String?
+  position  Int              @default(0) // 0 = main image
+  product   Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  media     MediaAsset       @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  variants  ProductVariant[]
+
+  @@index([productId, position])
+}
+
+enum CollectionType {
+  MANUAL
+  AUTOMATIC
+}
+
+enum CollectionSort {
+  MANUAL
+  BEST_SELLING
+  NEWEST
+  PRICE_ASC
+  PRICE_DESC
+  TITLE_ASC
+}
+
+model Collection {
+  id             String         @id @default(cuid())
+  title          String
+  slug           String         @unique
+  description    String?
+  imageUrl       String?
+  type           CollectionType @default(MANUAL)
+  /// AUTOMATIC only. Zod: { match: "all" | "any", conditions: [{ field: "tag" | "price" | "category", op, value }] }
+  rules          Json?
+  sortOrder      CollectionSort @default(MANUAL)
+  homePosition   Int? // non-null = featured on the home page, in this order
+  isPublished    Boolean        @default(true)
+  seoTitle       String?
+  seoDescription String?
+
+  products  CollectionProduct[] // MANUAL only; AUTOMATIC is compiled from rules to SQL
+  discounts DiscountCollection[]
+
+  @@index([homePosition])
+}
+
+model CollectionProduct {
+  collectionId String
+  productId    String
+  position     Int        @default(0)
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, productId])
+  @@index([collectionId, position])
+  @@index([productId])
+}
+
+// ───────────────────────── Inventory ─────────────────────────
+
+enum InventoryReason {
+  INITIAL
+  IMPORT
+  RESTOCK
+  DAMAGED
+  CORRECTION
+  ORDER_PLACED
+  CHECKOUT_EXPIRED
+  ORDER_CANCELLED
+  REFUND_RESTOCK
+}
+
+model InventoryMovement {
+  id         String          @id @default(cuid())
+  variantId  String
+  delta      Int
+  stockAfter Int
+  reason     InventoryReason
+  note       String?
+  orderId    String?
+  actorId    String?
+  createdAt  DateTime        @default(now())
+  variant    ProductVariant  @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([variantId, createdAt])
+}
+
+// ───────────────────────── Cart & wishlist ─────────────────────────
+
+/// Logged-in users always have a server cart. Guests keep theirs in
+/// localStorage; a guest row is only created once checkout starts (email known),
+/// which is what makes abandoned-cart recovery possible.
+model Cart {
+  id                   String    @id @default(cuid())
+  userId               String?   @unique
+  email                String?
+  currency             String?
+  discountCode         String?
+  checkoutStartedAt    DateTime?
+  abandonedEmailSentAt DateTime?
+  recoveredOrderId     String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  user  User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+
+  @@index([checkoutStartedAt, abandonedEmailSentAt])
+}
+
+model CartItem {
+  id        String         @id @default(cuid())
+  cartId    String
+  variantId String
+  quantity  Int
+  cart      Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, variantId])
+}
+
+model WishlistItem {
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+  @@index([productId])
+}
+
+// ───────────────────────── Orders, payments, fulfillment ─────────────────────────
+
+enum OrderStatus {
+  DRAFT
+  PENDING
+  PAID
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  AWAITING // COD / bank transfer placed, money not received yet
+  PAID
+  PARTIALLY_REFUNDED
+  REFUNDED
+  FAILED
+}
+
+enum OrderSource {
+  STOREFRONT
+  ADMIN
+}
+
+/// All `*Cents` amounts on an order are in the order's `currency`.
+/// `exchangeRate` (units of `currency` per 1 base unit) and `baseTotalCents`
+/// let analytics report everything in the base currency.
+model Order {
+  id                      String        @id @default(cuid())
+  number                  Int           @unique @default(autoincrement())
+  status                  OrderStatus   @default(PENDING)
+  paymentStatus           PaymentStatus @default(UNPAID)
+  paymentMethod           PaymentMethod
+  source                  OrderSource   @default(STOREFRONT)
+  userId                  String?
+  email                   String
+  phone                   String?
+  shippingAddress         Json? // Zod OrderAddress snapshot
+  billingAddress          Json?
+  currency                String
+  exchangeRate            Decimal       @default(1) @db.Decimal(18, 8)
+  pricesIncludeTax        Boolean
+  subtotalCents           Int
+  discountCents           Int           @default(0)
+  shippingCents           Int           @default(0)
+  taxCents                Int           @default(0)
+  totalCents              Int
+  refundedCents           Int           @default(0)
+  baseTotalCents          Int // totalCents converted to base currency at order time
+  shippingMethodName      String?
+  shippingRateId          String?
+  customerNote            String?
+  stripeCheckoutSessionId String?       @unique
+  stripePaymentIntentId   String?       @unique
+  paymentLinkUrl          String? // admin draft orders
+  reservationExpiresAt    DateTime? // stock is released after this if still unpaid
+  createdById             String? // staff member, for manual orders
+  placedAt                DateTime?
+  paidAt                  DateTime?
+  shippedAt               DateTime?
+  deliveredAt             DateTime?
+  cancelledAt             DateTime?
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+
+  customer    User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items       OrderItem[]
+  events      OrderEvent[]
+  shipments   Shipment[]
+  refunds     Refund[]
+  discounts   OrderDiscount[]
+  redemptions DiscountRedemption[]
+
+  @@index([status, createdAt])
+  @@index([paymentStatus, paidAt])
+  @@index([paidAt])
+  @@index([userId])
+  @@index([email])
+  @@index([reservationExpiresAt])
+  @@index([email(ops: raw("gin_trgm_ops"))], type: Gin, map: "Order_email_trgm_idx")
+}
+
+model OrderItem {
+  id               String          @id @default(cuid())
+  orderId          String
+  variantId        String?
+  productId        String?
+  categoryId       String? // snapshot, for "sales by category"
+  categoryName     String?
+  productTitle     String
+  variantTitle     String?
+  sku              String?
+  imageUrl         String?
+  unitPriceCents   Int // order currency
+  unitCostCents    Int? // base currency, for profit
+  quantity         Int
+  discountCents    Int             @default(0)
+  taxCents         Int             @default(0)
+  totalCents       Int
+  refundedQuantity Int             @default(0)
+  order            Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant          ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  refundItems      RefundItem[]
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([categoryId])
+}
+
+/// Order timeline. Internal staff notes are events with type = "NOTE".
+model OrderEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  type      String // CREATED, PAID, STATUS_CHANGED, NOTE, SHIPPED, REFUNDED, EMAIL_SENT, …
+  message   String
+  data      Json?
+  actorId   String?
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+}
+
+model Shipment {
+  id             String   @id @default(cuid())
+  orderId        String
+  carrier        String
+  trackingNumber String
+  trackingUrl    String?
+  createdById    String?
+  shippedAt      DateTime @default(now())
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+model Refund {
+  id             String       @id @default(cuid())
+  orderId        String
+  amountCents    Int // order currency
+  reason         String?
+  restock        Boolean      @default(false)
+  status         RefundStatus @default(PENDING)
+  stripeRefundId String?      @unique
+  createdById    String?
+  createdAt      DateTime     @default(now())
+  order          Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  items          RefundItem[]
+
+  @@index([orderId])
+  @@index([createdAt])
+}
+
+model RefundItem {
+  refundId    String
+  orderItemId String
+  quantity    Int
+  refund      Refund    @relation(fields: [refundId], references: [id], onDelete: Cascade)
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@id([refundId, orderItemId])
+}
+
+/// Idempotency for payment webhooks.
+model ProcessedWebhookEvent {
+  id          String   @id // provider event id
+  type        String
+  processedAt DateTime @default(now())
+}
+
+// ───────────────────────── Discounts ─────────────────────────
+
+enum DiscountMethod {
+  CODE
+  AUTOMATIC
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED_AMOUNT
+  FREE_SHIPPING
+  BUY_X_GET_Y
+}
+
+enum DiscountTarget {
+  ALL
+  PRODUCTS
+  COLLECTIONS
+}
+
+/// Stacking: at most one code + the best automatic discount, and only when both
+/// have `combinesWithOthers`. FREE_SHIPPING always combines.
+model Discount {
+  id                 String         @id @default(cuid())
+  title              String
+  method             DiscountMethod
+  code               String?        @unique // uppercase-normalized
+  type               DiscountType
+  value              Int? // PERCENTAGE: basis points (1500 = 15%). FIXED_AMOUNT: base-currency cents
+  target             DiscountTarget @default(ALL)
+  minSubtotalCents   Int? // base currency
+  usageLimit         Int?
+  usageCount         Int            @default(0)
+  perCustomerLimit   Int?
+  buyQuantity        Int? // BUY_X_GET_Y: buy N from the target set…
+  getQuantity        Int? // …get M of the cheapest qualifying items…
+  getDiscountBps     Int? // …at this discount (10000 = free)
+  combinesWithOthers Boolean        @default(false)
+  startsAt           DateTime       @default(now())
+  endsAt             DateTime?
+  isActive           Boolean        @default(true)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  products       DiscountProduct[]
+  collections    DiscountCollection[]
+  redemptions    DiscountRedemption[]
+  orderDiscounts OrderDiscount[]
+
+  @@index([method, isActive, startsAt])
+}
+
+model DiscountProduct {
+  discountId String
+  productId  String
+  discount   Discount @relation(fields: [discountId], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([discountId, productId])
+}
+
+model DiscountCollection {
+  discountId   String
+  collectionId String
+  discount     Discount   @relation(fields: [discountId], references: [id], onDelete: Cascade)
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@id([discountId, collectionId])
+}
+
+model DiscountRedemption {
+  id         String   @id @default(cuid())
+  discountId String
+  orderId    String
+  email      String
+  userId     String?
+  createdAt  DateTime @default(now())
+  discount   Discount @relation(fields: [discountId], references: [id], onDelete: Cascade)
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([discountId, orderId])
+  @@index([discountId, email])
+}
+
+/// Snapshot of what was applied to an order.
+model OrderDiscount {
+  id          String       @id @default(cuid())
+  orderId     String
+  discountId  String?
+  code        String?
+  title       String
+  type        DiscountType
+  amountCents Int // order currency
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  discount    Discount?    @relation(fields: [discountId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([discountId])
+}
+
+// ───────────────────────── Shipping & tax ─────────────────────────
+
+model ShippingZone {
+  id       String         @id @default(cuid())
+  name     String
+  areas    String[] // ISO codes: "DE", "US-CA". The most specific match wins.
+  position Int            @default(0)
+  rates    ShippingRate[]
+}
+
+enum ShippingRateType {
+  FLAT
+  WEIGHT_BASED
+  PRICE_BASED
+  LOCAL_PICKUP
+}
+
+/// Amounts are in base currency and converted at checkout.
+model ShippingRate {
+  id             String           @id @default(cuid())
+  zoneId         String
+  name           String
+  type           ShippingRateType
+  priceCents     Int
+  minValue       Int? // grams (WEIGHT_BASED) or cents (PRICE_BASED)
+  maxValue       Int?
+  freeAboveCents Int? // free-shipping threshold
+  isActive       Boolean          @default(true)
+  position       Int              @default(0)
+  zone           ShippingZone     @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+
+  @@index([zoneId, position])
+}
+
+/// A region rate overrides its country rate.
+model TaxRate {
+  id                String  @id @default(cuid())
+  name              String
+  country           String
+  region            String? // null = whole country
+  rateBps           Int // 2000 = 20%
+  appliesToShipping Boolean @default(true)
+  isActive          Boolean @default(true)
+
+  @@unique([country, region])
+}
+
+// ───────────────────────── Reviews ─────────────────────────
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  HIDDEN
+}
+
+model Review {
+  id                 String       @id @default(cuid())
+  productId          String
+  userId             String?
+  authorName         String
+  rating             Int // 1–5 (CHECK constraint in migration)
+  title              String?
+  body               String
+  status             ReviewStatus @default(PENDING)
+  isVerifiedPurchase Boolean      @default(false)
+  reply              String?
+  repliedAt          DateTime?
+  repliedById        String?
+  createdAt          DateTime     @default(now())
+  product            Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user               User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([productId, userId])
+  @@index([productId, status])
+  @@index([status, createdAt])
+}
+
+// ───────────────────────── Audit, analytics, infra ─────────────────────────
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorEmail String // snapshot
+  action     String // "product.update", "order.refund", "settings.brand.update"
+  entityType String
+  entityId   String?
+  summary    String
+  diff       Json? // { field: [before, after] }
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@index([createdAt])
+}
+
+/// First-party, cookie-deduplicated unique visitors per day (conversion rate).
+model DailyTraffic {
+  date     DateTime @id @db.Date
+  visitors Int      @default(0)
+}
+
+/// Fixed-window rate limiter state (auth endpoints). Swappable for Redis.
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}
