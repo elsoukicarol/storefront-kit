@@ -18,7 +18,10 @@ export type AdminNavItem = {
     | "import"
     | "staff"
     | "audit"
-    | "settings";
+    | "settings"
+    | "discounts"
+    | "abandoned"
+    | "reviews";
   permission: Permission;
 };
 
@@ -67,6 +70,29 @@ export const ADMIN_NAV: { title?: string; items: AdminNavItem[] }[] = [
         label: "Import / export",
         icon: "import",
         permission: "products.import",
+      },
+      {
+        href: "/admin/reviews",
+        label: "Reviews",
+        icon: "reviews",
+        permission: "reviews.moderate",
+      },
+    ],
+  },
+  {
+    title: "Marketing",
+    items: [
+      {
+        href: "/admin/discounts",
+        label: "Discounts",
+        icon: "discounts",
+        permission: "marketing.manage",
+      },
+      {
+        href: "/admin/abandoned-checkouts",
+        label: "Abandoned checkouts",
+        icon: "abandoned",
+        permission: "marketing.manage",
       },
     ],
   },

@@ -7,6 +7,7 @@ import { Breadcrumbs } from "@/components/storefront/page-header";
 import { ProductGrid, ProductGridSkeleton } from "@/components/storefront/product-card";
 import { ProductView } from "@/components/storefront/product/product-view";
 import { ProductReviews } from "@/components/storefront/product/reviews";
+import { ReviewSlot } from "@/components/storefront/product/review-slot";
 import { RatingStars } from "@/components/storefront/rating-stars";
 import { WishlistButton } from "@/components/storefront/wishlist-button";
 import { getWishlistProductIds } from "@/server/account/queries";
@@ -143,7 +144,15 @@ async function ProductContent({ params, searchParams }: PageProps<"/products/[sl
 
       {brand.features.reviews && (
         <Suspense fallback={null}>
-          <ProductReviews productId={product.id} locale={brand.currency.locale} />
+          <ProductReviews
+            productId={product.id}
+            locale={brand.currency.locale}
+            form={
+              <Suspense fallback={null}>
+                <ReviewSlot productId={product.id} slug={product.slug} />
+              </Suspense>
+            }
+          />
         </Suspense>
       )}
       <Suspense fallback={<ProductGridSkeleton count={4} />}>

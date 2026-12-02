@@ -4,7 +4,16 @@ import { getProductReviews } from "@/server/catalog/queries";
 
 import { RatingStars } from "../rating-stars";
 
-export async function ProductReviews({ productId, locale }: { productId: string; locale: string }) {
+export async function ProductReviews({
+  productId,
+  locale,
+  form,
+}: {
+  productId: string;
+  locale: string;
+  /** The visitor's "write a review" area (dynamic, so it streams in on its own). */
+  form?: React.ReactNode;
+}) {
   const { reviews, distribution, count, average } = await getProductReviews(productId);
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
 
@@ -13,6 +22,7 @@ export async function ProductReviews({ productId, locale }: { productId: string;
       <h2 id="reviews-heading" className="text-2xl font-semibold tracking-tight">
         Reviews
       </h2>
+      {form && <div className="mt-4">{form}</div>}
       {count === 0 || average === null ? (
         <p className="mt-4 text-muted-foreground">No reviews yet.</p>
       ) : (

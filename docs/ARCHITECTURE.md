@@ -283,7 +283,8 @@ backorder) RETURNING stock` (rows locked in a fixed order so concurrent checkout
 - **Reservations**: online orders hold stock until the Stripe session expires (at least
   30 minutes, `checkoutReservationMinutes`) plus a 10-minute grace period. Expired holds
   are released by the expiry webhook, before every new order, and by
-  `/api/cron/release-reservations` (daily on Vercel's Hobby plan). Leaving the payment
+  `/api/cron/release-reservations` (daily on Vercel's Hobby plan; cron routes share
+  `rejectUnauthorizedCron` in `src/server/cron.ts`). Leaving the payment
   page via "back" cancels that order at once, so retrying doesn't hold stock twice.
 - **Offline methods** (cash on delivery, bank transfer) place the order immediately with
   `paymentStatus: AWAITING`; the instructions appear on the confirmation page and email.
@@ -388,8 +389,40 @@ backorder) RETURNING stock` (rows locked in a fixed order so concurrent checkout
   given country or state. Shipping prices and payment limits are in the base currency. At
   least one payment method must stay on. "Check connection" asks Stripe for the account
   behind the key, and reports test/live mode and whether the webhook secret is set.
-- **Not yet in the admin**: categories and collections editing, analytics, marketing,
-  content and theme settings (Phase 5c).
+- **Not yet in the admin**: categories and collections editing, analytics, content and
+  theme settings (Phase 5c).
+
+## Admin: discounts, abandoned checkouts, reviews (Phase 5c, part 1)
+
+- **Discounts** reuse the checkout engine (`src/lib/checkout/discounts.ts`) unchanged; the
+  admin adds validation (`src/lib/marketing/discounts.ts`). It keeps only the fields the
+  chosen type, method and target use, so a stale value can't sneak back. Codes are stored
+  uppercase and are unique (a race between two saves is caught by the index).
+  "Status" (active, scheduled, expired, used up, off) is computed, not stored, with the
+  same rules in TypeScript and as a Prisma filter. Deleting a discount keeps past orders'
+  discount snapshots (`OrderDiscount.discountId` is set to null).
+- **Abandoned checkouts** (`src/server/marketing/abandoned.ts`). A checkout counts once the
+  quote has an email address. Signed-in shoppers' carts are already in the database. For
+  guests (cart in localStorage) the browser keeps a random checkout id next to its cart
+  and sends it with each quote. The server keeps a snapshot cart under that id, written
+  in `after()` and only when something changed. When an order is confirmed, the
+  shopper's open checkouts (own cart, and guest snapshots with the same email) get
+  `recoveredOrderId`. They count as recovered only if the reminder went out first.
+  The reminder job claims a cart (`abandonedEmailSentAt`) before sending, so a cart is
+  never emailed twice. A failed send releases the claim. The email links to
+  `/cart/recover/<token>` (a random `recoveryToken`, not the cart id). Guests get the
+  lines merged into their browser cart and adopt the snapshot's checkout id. Signed-in
+  owners go straight to checkout. A guest cart opened by a signed-in shopper is merged
+  into their account. Guest snapshots are deleted after 90 days without activity.
+- **The checkout can't submit a stale total.** The summary is re-priced 250 ms after
+  each change, and the pay button stays disabled until the quote matches the current
+  inputs. The server's "total changed" check is the safety net, not the normal path.
+- **Reviews**: one per customer per product (`@@unique([productId, userId])`); writing again
+  edits it and sends it back for approval. "Verified purchase" means a paid order with
+  that product. `Product.ratingAvg/ratingCount` are recomputed from published reviews
+  in the same transaction as every status change, and both the product's review cache
+  tag and the catalog tag are invalidated. Text is plain (shown as text, never HTML).
+  Submissions are rate-limited per account.
 
 ## Versions (pinned at scaffold time)
 

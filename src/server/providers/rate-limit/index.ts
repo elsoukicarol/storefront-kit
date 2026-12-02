@@ -91,6 +91,11 @@ export const CHECKOUT_LIMITS = {
   placeOrderPerIp: { limit: 15, windowSeconds: 15 * 60 },
 } as const;
 
+/** Reviews go to a moderation queue; this keeps one account from flooding it. */
+export const REVIEW_LIMITS = {
+  submitPerUser: { limit: 10, windowSeconds: 60 * 60 },
+} as const;
+
 /** Check and count in one go, for endpoints where every attempt counts. */
 export async function consume(
   key: string,

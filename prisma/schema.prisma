@@ -537,7 +537,10 @@ model Cart {
   discountCode         String?
   checkoutStartedAt    DateTime?
   abandonedEmailSentAt DateTime?
+  /// The paid order this checkout turned into. "Recovered" when that happened after the reminder email.
   recoveredOrderId     String?
+  /// Secret for the "restore your cart" link in the reminder email.
+  recoveryToken        String?   @unique
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 

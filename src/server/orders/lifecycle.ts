@@ -4,6 +4,7 @@ import { after } from "next/server";
 
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
+import { markCheckoutsConverted } from "@/server/marketing/abandoned";
 import { providerFor, type PaymentEvent } from "@/server/providers/payments";
 
 import { sendNewOrderEmails } from "./emails";
@@ -297,13 +298,15 @@ async function markPaid(
 /**
  * Bookkeeping once an order is definitely happening (paid, or placed with
  * cash on delivery / bank transfer): best-seller counts and removing the
- * bought items from the customer's saved cart.
+ * bought items from the customer's saved cart, and closing their open checkouts
+ * (so no abandoned-checkout reminder goes out).
  */
 export async function afterOrderConfirmed(tx: Tx, orderId: string) {
   const order = await tx.order.findUniqueOrThrow({
     where: { id: orderId },
     select: {
       userId: true,
+      email: true,
       items: { select: { productId: true, variantId: true, quantity: true } },
     },
   });
@@ -325,4 +328,5 @@ export async function afterOrderConfirmed(tx: Tx, orderId: string) {
       where: { cart: { userId: order.userId }, variantId: { in: variantIds } },
     });
   }
+  await markCheckoutsConverted(tx, { id: orderId, userId: order.userId, email: order.email });
 }
