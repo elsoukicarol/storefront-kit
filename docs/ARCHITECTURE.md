@@ -437,6 +437,20 @@ backorder) RETURNING stock` (rows locked in a fixed order so concurrent checkout
 - **Days are UTC calendar days** (`src/lib/analytics/range.ts`), so totals don't change
   with the viewer's time zone. "Last 30 days" includes today; it is compared with the 30
   days before. "Last 12 months" is this month and the 11 before it.
+- **Ranges** are presets (`today`, `7d`, `30d`, `90d`, `12m`) or `range=custom&from=…&to=…`
+  (inclusive UTC days, up to two years). Today is charted by the hour and compared with
+  yesterday; custom ranges by day, or by month past 92 days, and compared with the same
+  number of days just before. An invalid custom range falls back to 30 days and says so.
+  Every link and export carries the range (`rangeQuery`).
+- **Customers** are an account, or a lowercased email for guest checkouts. "New" means
+  their first paid order ever falls in the range. **Refunds** on the dashboard are the
+  successful refunds issued in the range (whenever the order was placed), unlike net
+  sales, which subtracts refunds from the orders placed in the range.
+- **Sales by category** rolls subcategories up to their top-level category with a
+  recursive CTE; sales of products without a category (or since deleted) are "No
+  category". Item sales are net of refunded units, tax included, like top products.
+- **CSV exports** (`/api/admin/reports/[report]`: `sales`, `products`, `categories`,
+  `customers`) need `reports.export`; the customer list also needs `customers.export`.
 - **Visitors** (for the conversion rate) are counted without storing anything
   personal. The storefront posts to `/api/visit` once a day per browser (skipped when Do Not
   Track or Global Privacy Control is on), and the server adds 1 to that day's

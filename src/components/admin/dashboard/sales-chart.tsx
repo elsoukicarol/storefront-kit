@@ -5,8 +5,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import { formatMoney as formatAmount, toMajorUnits } from "@/lib/money/money";
 
 /**
- * Net sales per day (or month) as columns. One series, so no legend: the
- * panel title names it. Every value is also in the table view below.
+ * Net sales or orders per hour, day or month as columns. One series at a
+ * time, so no legend: the switch above names it. Every value is also in the
+ * table view below.
  */
 
 export type SalesPoint = {
@@ -32,14 +33,29 @@ function niceMax(value: number): number {
   return 10 * exp;
 }
 
+type Metric = "net" | "orders";
+
+/** Whole-number axis for order counts: at least 4, a multiple of 4 so ticks stay whole. */
+function orderMax(points: SalesPoint[]): number {
+  const top = Math.max(...points.map((p) => p.orders), 0);
+  if (top <= 4) return 4;
+  const nice = niceMax(top);
+  return Math.ceil(nice / 4) * 4;
+}
+
 export function SalesChart({
   points,
   currency,
   locale,
+  showVisitors = true,
+  dateHeading = "Date",
 }: {
   points: SalesPoint[];
   currency: string;
   locale: string;
+  /** Visitors are counted per day, so hourly charts leave them out. */
+  showVisitors?: boolean;
+  dateHeading?: string;
 }) {
   const formatMoney = (cents: number) => formatAmount(cents, currency, locale);
   const compactMoney = (cents: number) =>
@@ -53,6 +69,13 @@ export function SalesChart({
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState<number | null>(null);
+  const [metric, setMetric] = useState<Metric>("net");
+  const valueOf = (p: SalesPoint) => (metric === "net" ? p.netCents : p.orders);
+  const count = (n: number) => new Intl.NumberFormat(locale).format(n);
+  const tickLabel = (v: number) =>
+    metric === "net"
+      ? compactMoney(v)
+      : new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(v);
 
   useEffect(() => {
     const el = box.current;
@@ -62,20 +85,44 @@ export function SalesChart({
     return () => observer.disconnect();
   }, []);
 
-  const max = niceMax(Math.max(...points.map((p) => p.netCents), 0));
-  const ticks = [0, max / 4, max / 2, (3 * max) / 4, max];
-  const axisWidth = Math.max(...ticks.map((t) => compactMoney(t).length)) * 7 + 8;
+  const max = metric === "net" ? niceMax(Math.max(...points.map(valueOf), 0)) : orderMax(points);
+  const ticks = [0, max / 4, max / 2, (3 * max) / 4, max].filter(
+    (t) => metric === "net" || Number.isInteger(t),
+  );
+  const axisWidth = Math.max(...ticks.map((t) => tickLabel(t).length)) * 7 + 8;
   const plotWidth = Math.max(0, width - axisWidth);
   const slot = points.length ? plotWidth / points.length : 0;
   const bar = Math.max(1, Math.min(MAX_BAR, slot - GAP));
   const plotHeight = HEIGHT - AXIS_X - PAD_TOP;
-  const y = (cents: number) => PAD_TOP + plotHeight - (cents / max) * plotHeight;
+  const y = (v: number) => PAD_TOP + plotHeight - (v / max) * plotHeight;
   // As many x labels as fit (about 64px each), evenly spaced.
   const every = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor(plotWidth / 64))));
   const hovered = active === null ? null : points[active];
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-3">
+      <div role="group" aria-label="Show" className="flex gap-1">
+        {(
+          [
+            ["net", "Net sales"],
+            ["orders", "Orders"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={metric === value}
+            onClick={() => setMetric(value)}
+            className={
+              metric === value
+                ? "rounded-md bg-muted px-2.5 py-1 text-sm font-medium"
+                : "rounded-md px-2.5 py-1 text-sm text-muted-foreground hover:bg-muted/60"
+            }
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <div ref={box} className="relative w-full min-w-0" style={{ height: HEIGHT }}>
         {width > 0 && (
           <svg
@@ -86,7 +133,8 @@ export function SalesChart({
             className="block overflow-visible"
           >
             <desc id={`${id}-desc`}>
-              Column chart of net sales. Use the table below the chart to read every value.
+              Column chart of {metric === "net" ? "net sales" : "orders"}. Use the table below the
+              chart to read every value.
             </desc>
             {ticks.map((t) => (
               <g key={t}>
@@ -106,13 +154,13 @@ export function SalesChart({
                   textAnchor="end"
                   className="fill-muted-foreground text-[11px] tabular-nums"
                 >
-                  {compactMoney(t)}
+                  {tickLabel(t)}
                 </text>
               </g>
             ))}
             {points.map((p, i) => {
               const x = axisWidth + i * slot + (slot - bar) / 2;
-              const top = y(p.netCents);
+              const top = y(valueOf(p));
               const h = PAD_TOP + plotHeight - top;
               const r = Math.min(4, bar / 2, h);
               const base = PAD_TOP + plotHeight;
@@ -168,12 +216,19 @@ export function SalesChart({
                 Math.max(0, axisWidth + active * slot + slot / 2 - 72),
                 Math.max(0, width - 150),
               ),
-              top: Math.max(0, y(hovered.netCents) - 64),
+              top: Math.max(0, y(valueOf(hovered)) - 64),
             }}
           >
-            <p className="font-semibold">{formatMoney(hovered.netCents)}</p>
+            <p className="font-semibold">
+              {metric === "net"
+                ? formatMoney(hovered.netCents)
+                : `${count(hovered.orders)} order${hovered.orders === 1 ? "" : "s"}`}
+            </p>
             <p className="text-xs text-muted-foreground">
-              {hovered.label} · {hovered.orders} order{hovered.orders === 1 ? "" : "s"}
+              {hovered.label} ·{" "}
+              {metric === "net"
+                ? `${count(hovered.orders)} order${hovered.orders === 1 ? "" : "s"}`
+                : formatMoney(hovered.netCents)}
             </p>
           </div>
         )}
@@ -184,10 +239,10 @@ export function SalesChart({
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-muted-foreground">
               <tr className="border-b">
-                <th className="py-1 font-medium">Date</th>
+                <th className="py-1 font-medium">{dateHeading}</th>
                 <th className="py-1 text-right font-medium">Net sales</th>
                 <th className="py-1 text-right font-medium">Orders</th>
-                <th className="py-1 text-right font-medium">Visitors</th>
+                {showVisitors && <th className="py-1 text-right font-medium">Visitors</th>}
               </tr>
             </thead>
             <tbody>
@@ -196,7 +251,7 @@ export function SalesChart({
                   <td className="py-1">{p.label}</td>
                   <td className="py-1 text-right tabular-nums">{formatMoney(p.netCents)}</td>
                   <td className="py-1 text-right tabular-nums">{p.orders}</td>
-                  <td className="py-1 text-right tabular-nums">{p.visitors}</td>
+                  {showVisitors && <td className="py-1 text-right tabular-nums">{p.visitors}</td>}
                 </tr>
               ))}
             </tbody>
