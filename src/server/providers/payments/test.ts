@@ -30,5 +30,12 @@ export function createTestProvider(siteUrl: string): PaymentProvider {
         ? "completed"
         : "expired";
     },
+
+    async refund({ paymentIntentId }) {
+      if (!paymentIntentId.startsWith("test_pi_")) {
+        throw new Error("The test provider can only refund test payments.");
+      }
+      return { id: `test_re_${randomBytes(12).toString("base64url")}`, status: "succeeded" };
+    },
   };
 }

@@ -6,7 +6,7 @@ import { createStripeProvider } from "./stripe";
 import { createTestProvider } from "./test";
 import type { PaymentProvider } from "./types";
 
-export type { CheckoutSessionInput, PaymentEvent, PaymentProvider } from "./types";
+export type { CheckoutSessionInput, PaymentEvent, PaymentProvider, RefundResult } from "./types";
 export { WebhookSignatureError } from "./types";
 
 let cachedProvider: PaymentProvider | undefined;

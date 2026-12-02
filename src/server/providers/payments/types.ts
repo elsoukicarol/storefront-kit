@@ -43,6 +43,17 @@ export type PaymentEvent =
     }
   | { kind: "ignored"; eventId: string; type: string };
 
+export type RefundRequest = {
+  paymentIntentId: string;
+  amountCents: number;
+  /** Our Refund row id: makes retries safe (the provider refunds once). */
+  refundId: string;
+  orderId: string;
+};
+
+/** "pending" means accepted and on its way (some methods settle refunds later). */
+export type RefundResult = { id: string; status: "succeeded" | "pending" | "failed" };
+
 export type PaymentProvider = {
   id: "stripe" | "test";
   createCheckoutSession(input: CheckoutSessionInput): Promise<CheckoutSession>;
@@ -51,6 +62,8 @@ export type PaymentProvider = {
    * (so the order must not be cancelled), otherwise "expired".
    */
   expireCheckoutSession(sessionId: string): Promise<"expired" | "completed">;
+  /** Give money back on a payment. Throws when the provider refuses. */
+  refund(request: RefundRequest): Promise<RefundResult>;
 };
 
 export class WebhookSignatureError extends Error {

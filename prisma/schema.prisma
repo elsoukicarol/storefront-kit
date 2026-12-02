@@ -40,7 +40,7 @@ model User {
   marketingConsent   Boolean   @default(false)
   marketingConsentAt DateTime?
   preferredCurrency  String?
-  tags               String[]
+  tags               String[]  @default([])
   lastLoginAt        DateTime?
   /// Bumped on password change/reset or deactivation; JWTs carrying an older value are rejected.
   sessionVersion     Int       @default(0)
@@ -189,7 +189,7 @@ model PaymentMethodSetting {
   instructions  String? // shown at checkout / in the confirmation email (e.g. bank details)
   minOrderCents Int?
   maxOrderCents Int?
-  countries     String[] // ISO codes; empty = everywhere
+  countries     String[]      @default([]) // ISO codes; empty = everywhere
   position      Int           @default(0)
   updatedAt     DateTime      @updatedAt
 }
@@ -325,7 +325,7 @@ model Product {
   status            ProductStatus            @default(DRAFT)
   publishAt         DateTime? // scheduled publish: visible when ACTIVE and publishAt <= now()
   categoryId        String?
-  tags              String[]
+  tags              String[]                 @default([])
   seoTitle          String?
   seoDescription    String?
   lowStockThreshold Int                      @default(5)
@@ -856,7 +856,7 @@ model OrderDiscount {
 model ShippingZone {
   id       String         @id @default(cuid())
   name     String
-  areas    String[] // ISO codes: "DE", "US-CA". The most specific match wins.
+  areas    String[]       @default([]) // ISO codes: "DE", "US-CA". The most specific match wins.
   position Int            @default(0)
   rates    ShippingRate[]
 }

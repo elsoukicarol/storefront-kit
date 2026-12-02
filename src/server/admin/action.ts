@@ -8,7 +8,7 @@ import { assertPermission, PermissionError, type CurrentUser } from "@/server/au
  * the UI shows `error` in a toast, or `fieldErrors` next to inputs.
  */
 export type ActionResult<T = undefined> =
-  | ({ ok: true } & (T extends undefined ? { data?: undefined } : { data: T }))
+  | ({ ok: true } & ([T] extends [undefined | void] ? { data?: undefined } : { data: T }))
   | { ok: false; error: string; fieldErrors?: Record<string, string> };
 
 /** An expected failure with a message that is safe to show the user. */

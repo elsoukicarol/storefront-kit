@@ -37,6 +37,7 @@ export async function testPaymentAction(
       totalCents: true,
       currency: true,
       reservationExpiresAt: true,
+      source: true,
     },
   });
   if (!order || order.paymentProvider !== "test" || !order.accessToken) {
@@ -54,7 +55,12 @@ export async function testPaymentAction(
       // Like Stripe Checkout: a declined card just shows an error; the shopper can retry.
       return { message: "Your card was declined (test). Try again or cancel." };
     case "cancel":
-      redirect(`/checkout?cancelled=${order.accessToken}`);
+      // A payment link from the admin stays open; a storefront checkout is abandoned.
+      redirect(
+        order.source === "ADMIN"
+          ? `/order/${order.accessToken}`
+          : `/checkout?cancelled=${order.accessToken}`,
+      );
     case "pay":
       await handlePaymentEvent({
         kind: "checkout.completed",

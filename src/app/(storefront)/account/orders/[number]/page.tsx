@@ -1,4 +1,4 @@
-import { CheckIcon, ExternalLinkIcon } from "lucide-react";
+import { CheckIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,6 +9,7 @@ import { cn } from "cn";
 import { AccountSkeleton } from "@/components/storefront/account/account-page";
 import { OrderStatusBadge } from "@/components/storefront/account/order-status-badge";
 import { OrderDetails } from "@/components/storefront/order/order-details";
+import { OrderTracking } from "@/components/storefront/order/tracking";
 import { customerTimeline } from "@/lib/orders/customer-status";
 import { getOrder } from "@/server/account/queries";
 import { requireUser } from "@/server/auth/session";
@@ -80,37 +81,7 @@ async function OrderDetail({ params }: PageProps<"/account/orders/[number]">) {
         </ol>
       </section>
 
-      {order.shipments.length > 0 && (
-        <section aria-labelledby="tracking-heading" className="rounded-lg border p-4">
-          <h2 id="tracking-heading" className="mb-3 font-semibold">
-            Tracking
-          </h2>
-          <ul className="space-y-2 text-sm">
-            {order.shipments.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="font-medium">{s.carrier}</span>
-                {s.trackingUrl ? (
-                  <a
-                    href={s.trackingUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 underline underline-offset-4"
-                  >
-                    {s.trackingNumber}
-                    <ExternalLinkIcon className="size-3.5" aria-hidden />
-                    <span className="sr-only">(opens in a new tab)</span>
-                  </a>
-                ) : (
-                  <span className="font-mono">{s.trackingNumber}</span>
-                )}
-                <span className="text-muted-foreground">
-                  shipped {dateFormat.format(s.shippedAt)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <OrderTracking shipments={order.shipments} locale={locale} />
 
       <OrderDetails order={order.details} locale={locale} />
 

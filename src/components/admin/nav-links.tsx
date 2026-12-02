@@ -2,11 +2,15 @@
 
 import {
   BoxesIcon,
+  ContactIcon,
+  FilePenLineIcon,
   FileUpIcon,
   HistoryIcon,
   LayoutDashboardIcon,
+  MailIcon,
   PackageIcon,
   SettingsIcon,
+  ShoppingBagIcon,
   UsersIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -18,6 +22,10 @@ import { activeNavHref, type AdminNavItem } from "@/lib/admin/nav";
 
 const ICONS = {
   dashboard: LayoutDashboardIcon,
+  orders: ShoppingBagIcon,
+  drafts: FilePenLineIcon,
+  customers: ContactIcon,
+  newsletter: MailIcon,
   products: PackageIcon,
   inventory: BoxesIcon,
   import: FileUpIcon,

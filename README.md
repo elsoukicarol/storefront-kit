@@ -81,7 +81,23 @@ Sign in as `owner@example.com` (password from [Demo data](#demo-data)) and open
   (restock, damaged, count correction) and a full history per variant.
 - **CSV import/export**: one row per variant. Every file is checked first and imports are
   all-or-nothing, with a downloadable error report.
+- **Orders**: filter by status, payment, date, total and customer; search by order number,
+  email or name. The order page shows items, payment, addresses and a timeline with internal
+  notes. Staff move orders through processing → shipped (tracking number and carrier, which
+  emails the customer) → delivered, mark offline payments as received, and cancel. Admins
+  refund fully or partly, with the option to put items back in stock. Printable PDF invoice
+  and packing slip.
+- **Manual orders** for phone or social-media sales: pick products and a customer, set
+  shipping and an optional discount, then email a payment link (valid 24 hours, stock held
+  meanwhile) or record a payment taken another way.
+- **Customers**: search with total spent, order count and last order; notes, tags and
+  disabling an account. CSV export as a marketing list (only people who agreed) or a full
+  record. Newsletter subscribers list and export.
+- **Settings**: shipping zones and rates (flat, by weight, by order total, local pickup,
+  free-shipping thresholds), tax rates by country or state with tax-inclusive or exclusive
+  prices, and payments (Stripe connection check, cash on delivery, bank transfer).
 - **Staff**: invite by email, change roles, deactivate. **Audit log** of every admin change.
+- **Search** in the header finds orders, customers and products.
 
 Uploaded images are stored on disk in `.data/uploads` by default. For production, set
 `STORAGE_PROVIDER=s3` and the `S3_*` variables in `.env` (works with AWS S3, Cloudflare R2,

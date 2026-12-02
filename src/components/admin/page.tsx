@@ -218,7 +218,7 @@ export function Panel({
   actions?: React.ReactNode;
 }) {
   return (
-    <section className={cn("rounded-lg border bg-background", className)}>
+    <section aria-label={title} className={cn("rounded-lg border bg-background", className)}>
       {(title || actions) && (
         <div className="flex items-start justify-between gap-4 border-b px-4 py-3">
           <div>
@@ -230,5 +230,26 @@ export function Panel({
       )}
       {children}
     </section>
+  );
+}
+
+/** Tones map to theme tokens only, like StatusBadge. */
+const TONE_STYLES = {
+  default: "bg-primary/10 text-primary",
+  success: "bg-accent text-accent-foreground",
+  warning: "border-primary/40 bg-transparent text-foreground",
+  danger: "bg-destructive/10 text-destructive",
+  muted: "bg-muted text-muted-foreground",
+} as const;
+
+export function ToneBadge({
+  tone,
+  children,
+}: {
+  tone: keyof typeof TONE_STYLES;
+  children: React.ReactNode;
+}) {
+  return (
+    <Badge className={cn("font-medium whitespace-nowrap", TONE_STYLES[tone])}>{children}</Badge>
   );
 }

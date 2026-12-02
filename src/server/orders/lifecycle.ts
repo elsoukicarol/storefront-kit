@@ -7,6 +7,7 @@ import { db } from "@/server/db";
 import { providerFor, type PaymentEvent } from "@/server/providers/payments";
 
 import { sendNewOrderEmails } from "./emails";
+import { returnToStock } from "./stock";
 
 type Tx = Prisma.TransactionClient;
 
@@ -30,35 +31,11 @@ export async function releaseUnpaidOrder(
     });
     if (claimed.count === 0) return false;
 
-    await restock(tx, orderId, reason);
+    await returnToStock(tx, orderId, "all", reason);
     await releaseDiscounts(tx, orderId);
     await tx.orderEvent.create({ data: { orderId, type: "CANCELLED", message } });
     return true;
   });
-}
-
-async function restock(tx: Tx, orderId: string, reason: "CHECKOUT_EXPIRED" | "ORDER_CANCELLED") {
-  const items = await tx.orderItem.findMany({
-    where: { orderId, variantId: { not: null } },
-    select: { variantId: true, quantity: true },
-    orderBy: { variantId: "asc" }, // same lock order as placing an order
-  });
-  for (const item of items) {
-    const rows = await tx.$queryRaw<{ stock: number }[]>`
-      UPDATE "ProductVariant" SET stock = stock + ${item.quantity}
-      WHERE id = ${item.variantId} RETURNING stock`;
-    if (rows[0]) {
-      await tx.inventoryMovement.create({
-        data: {
-          variantId: item.variantId!,
-          delta: item.quantity,
-          stockAfter: rows[0].stock,
-          reason,
-          orderId,
-        },
-      });
-    }
-  }
 }
 
 async function releaseDiscounts(tx: Tx, orderId: string) {
@@ -225,9 +202,19 @@ async function applyPaymentEvent(tx: Tx, event: PaymentEvent): Promise<string | 
     case "charge.refunded": {
       const order = await tx.order.findUnique({
         where: { stripePaymentIntentId: event.paymentIntentId },
-        select: { id: true, totalCents: true, refundedCents: true },
+        select: { id: true, totalCents: true, refundedCents: true, paymentStatus: true },
       });
-      if (!order || event.amountRefundedCents <= order.refundedCents) return null;
+      if (!order) return null;
+      // Lock the order so a refund being recorded from the admin can't interleave.
+      await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${order.id} FOR UPDATE`;
+      // Refunds made from the admin are already (or about to be) counted;
+      // only money refunded elsewhere (the Stripe dashboard) is new.
+      const ours = await tx.refund.aggregate({
+        where: { orderId: order.id, status: { in: ["PENDING", "SUCCEEDED"] } },
+        _sum: { amountCents: true },
+      });
+      const known = Math.max(order.refundedCents, ours._sum.amountCents ?? 0);
+      if (event.amountRefundedCents <= known) return null;
       const refunded = Math.min(event.amountRefundedCents, order.totalCents);
       await tx.order.update({
         where: { id: order.id },
@@ -240,7 +227,8 @@ async function applyPaymentEvent(tx: Tx, event: PaymentEvent): Promise<string | 
         data: {
           orderId: order.id,
           type: "REFUNDED",
-          message: "Refund recorded by the payment provider.",
+          message:
+            "A refund made outside the store (in the payment provider's dashboard) was recorded. Stock was not changed.",
           data: { refundedCents: refunded },
         },
       });
