@@ -9,7 +9,11 @@ import { toast } from "sonner";
 import { cn } from "cn";
 
 import { CheckboxField, FormMessage, TextField } from "@/components/forms/form-fields";
-import { readGuestCartLines, useCart } from "@/components/storefront/cart/cart-provider";
+import {
+  guestCheckoutId,
+  readGuestCartLines,
+  useCart,
+} from "@/components/storefront/cart/cart-provider";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -83,6 +87,7 @@ export function CheckoutForm({
 
   const [email, setEmail] = useState(user?.email ?? "");
   const [quoteEmail, setQuoteEmail] = useState(user?.email ?? "");
+  const signedIn = user !== null;
   const [marketingConsent, setMarketingConsent] = useState(false);
   const [addressChoice, setAddressChoice] = useState(defaultAddress?.id ?? NEW_ADDRESS);
   const [shipping, setShipping] = useState<AddressValues>(
@@ -128,14 +133,21 @@ export function CheckoutForm({
     [shipping.country, shipping.region],
   );
 
+  // What the summary was last priced for. Until it matches what's on screen (the
+  // quote is debounced), the order can't be placed with a stale total.
+  const quoteKey = JSON.stringify([cartKey, destination, shippingRateId, appliedCode, quoteEmail]);
+  const [quotedKey, setQuotedKey] = useState<string | null>(null);
+
   useEffect(() => {
     if (cartLoading || cartKey === null) return;
     const seq = ++quoteSeq.current;
+    const key = quoteKey;
     const timer = window.setTimeout(async () => {
       setQuoting(true);
       try {
         const result = await quoteCheckoutAction({
           guestLines: readGuestCartLines(),
+          checkoutId: signedIn ? undefined : (guestCheckoutId() ?? undefined),
           email: quoteEmail,
           destination,
           shippingRateId,
@@ -155,11 +167,23 @@ export function CheckoutForm({
       } catch {
         if (seq === quoteSeq.current) toast.error("We couldn't update your order summary.");
       } finally {
-        if (seq === quoteSeq.current) setQuoting(false);
+        if (seq === quoteSeq.current) {
+          setQuoting(false);
+          setQuotedKey(key);
+        }
       }
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [cartLoading, cartKey, destination, shippingRateId, appliedCode, quoteEmail]);
+  }, [
+    cartLoading,
+    cartKey,
+    destination,
+    shippingRateId,
+    appliedCode,
+    quoteEmail,
+    signedIn,
+    quoteKey,
+  ]);
 
   // The shopper's payment choice, or the first usable method if theirs no longer applies.
   const methods = checkout?.paymentMethods ?? [];
@@ -254,6 +278,7 @@ export function CheckoutForm({
     quote?.shipping.status === "ok" &&
     !!paymentMethod &&
     !quoting &&
+    quotedKey === quoteKey &&
     !placing;
   const online = paymentMethod === "STRIPE" && (quote?.totalCents ?? 0) > 0;
 

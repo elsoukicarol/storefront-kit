@@ -12,7 +12,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 
-import type { CartLine, CartOp } from "@/lib/cart/cart";
+import { mergeCarts, type CartLine, type CartOp } from "@/lib/cart/cart";
 import { cartAction, type CartActionResult } from "@/server/actions/cart";
 import type { CartView } from "@/server/cart/cart";
 
@@ -49,6 +49,43 @@ const CartContext = createContext<CartContextValue | null>(null);
 /** The guest cart in this browser (ids + quantities). Empty for signed-in shoppers. */
 export function readGuestCartLines(): CartLine[] {
   return readLocal();
+}
+
+const CHECKOUT_ID_KEY = "checkout-id:v1";
+
+/**
+ * A random id for this browser's guest checkout, so the store can follow up on
+ * an abandoned checkout. Created on first use; null if storage is unavailable.
+ */
+export function guestCheckoutId(): string | null {
+  try {
+    let id = window.localStorage.getItem(CHECKOUT_ID_KEY);
+    if (!id || !/^gc_[\w-]{20,40}$/.test(id)) {
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      id = `gc_${btoa(String.fromCharCode(...bytes))
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "")}`;
+      window.localStorage.setItem(CHECKOUT_ID_KEY, id);
+    }
+    return id;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Restore a saved guest cart into this browser (from a reminder email): add its
+ * lines, adopt its checkout id, and reload the cart.
+ */
+export function restoreGuestCart(lines: readonly CartLine[], checkoutId: string) {
+  writeLocal(mergeCarts(readLocal(), lines));
+  try {
+    window.localStorage.setItem(CHECKOUT_ID_KEY, checkoutId);
+  } catch {
+    // Storage unavailable: the cart still works for this page view.
+  }
+  requestCartRefresh();
 }
 
 function readLocal(): CartLine[] {

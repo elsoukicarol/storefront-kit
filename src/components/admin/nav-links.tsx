@@ -8,9 +8,12 @@ import {
   HistoryIcon,
   LayoutDashboardIcon,
   MailIcon,
+  MessageSquareTextIcon,
   PackageIcon,
   SettingsIcon,
   ShoppingBagIcon,
+  ShoppingCartIcon,
+  TicketPercentIcon,
   UsersIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -32,6 +35,9 @@ const ICONS = {
   staff: UsersIcon,
   audit: HistoryIcon,
   settings: SettingsIcon,
+  discounts: TicketPercentIcon,
+  abandoned: ShoppingCartIcon,
+  reviews: MessageSquareTextIcon,
 } as const;
 
 export function AdminNavLinks({

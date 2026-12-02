@@ -26,6 +26,9 @@ const optionalId = z
   .transform((v) => v || null);
 
 /** Recalculate the summary while the shopper fills in the form. Lenient by design. */
+/** Random id a guest's browser keeps for its checkout ("gc_" + 22 url-safe characters). */
+export const GUEST_CHECKOUT_ID = /^gc_[\w-]{20,40}$/;
+
 export const quoteRequestSchema = z.object({
   guestLines: z.unknown(),
   email: z.string().max(254).optional(),
@@ -38,6 +41,12 @@ export const quoteRequestSchema = z.object({
     .optional(),
   shippingRateId: optionalId,
   discountCode,
+  /** Guests: this browser's checkout id, for abandoned-checkout tracking. Bad values are ignored. */
+  checkoutId: z
+    .string()
+    .optional()
+    .catch(undefined)
+    .transform((id) => (id && GUEST_CHECKOUT_ID.test(id) ? id : undefined)),
 });
 export type QuoteRequest = z.input<typeof quoteRequestSchema>;
 

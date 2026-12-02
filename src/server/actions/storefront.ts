@@ -1,10 +1,18 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { z } from "zod";
 
+import { issuesByPath } from "@/lib/products/editor";
+import { reviewInputSchema } from "@/lib/reviews/reviews";
+import { getCurrentUser } from "@/server/auth/session";
+import { CATALOG_TAG } from "@/server/catalog/queries";
 import { CURRENCY_COOKIE, getCurrencies } from "@/server/currency";
 import { db } from "@/server/db";
+import { consume, rateLimitKey, REVIEW_LIMITS } from "@/server/providers/rate-limit";
+import { submitReview } from "@/server/reviews/service";
+import { getBrand } from "@/server/settings/brand";
 
 export type ActionResult = { ok: true; message: string } | { ok: false; message: string };
 
@@ -57,4 +65,34 @@ export async function subscribeToNewsletterAction(
     update: { unsubscribedAt: null },
   });
   return success;
+}
+
+export type ReviewActionResult =
+  { ok: true; message: string } | { ok: false; message: string; errors?: Record<string, string> };
+
+/** Write or edit the signed-in customer's review of a product. */
+export async function submitReviewAction(input: unknown): Promise<ReviewActionResult> {
+  const [user, brand] = await Promise.all([getCurrentUser(), getBrand()]);
+  if (!brand.features.reviews) return { ok: false, message: "Reviews are turned off." };
+  if (!user) return { ok: false, message: "Please sign in to write a review." };
+  const parsed = reviewInputSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: "Please check the highlighted fields.",
+      errors: issuesByPath(parsed.error),
+    };
+  }
+  if (!(await consume(rateLimitKey("review:user", user.id), REVIEW_LIMITS.submitPerUser))) {
+    return { ok: false, message: "You've sent a lot of reviews. Please try again later." };
+  }
+  const result = await submitReview(user.id, parsed.data);
+  if (!result.ok) return result;
+  // An edited review that was published comes off the page until it's approved again.
+  updateTag(`reviews:${parsed.data.productId}`);
+  updateTag(CATALOG_TAG);
+  return {
+    ok: true,
+    message: "Thanks for your review! It will appear once the store has approved it.",
+  };
 }

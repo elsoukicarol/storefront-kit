@@ -172,9 +172,12 @@ test.describe("checkout", () => {
       );
       return rows[0].stock as number;
     });
+    // Let the summary settle first, so the stock changes between quote and order.
+    const pay = visible(page.getByRole("button", { name: "Continue to payment" }));
+    await expect(pay).toBeEnabled();
     await setStock(0);
     try {
-      await visible(page.getByRole("button", { name: "Continue to payment" })).click();
+      await pay.click();
       await expect(visible(page.getByText(/Some items in your cart changed/))).toBeVisible();
       await expect(page.getByText(/sold out/).first()).toBeVisible();
       await expect(page).toHaveURL(/\/checkout$/);

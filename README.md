@@ -96,8 +96,24 @@ Sign in as `owner@example.com` (password from [Demo data](#demo-data)) and open
 - **Settings**: shipping zones and rates (flat, by weight, by order total, local pickup,
   free-shipping thresholds), tax rates by country or state with tax-inclusive or exclusive
   prices, and payments (Stripe connection check, cash on delivery, bank transfer).
+- **Discounts**: codes or automatic discounts; percentage, fixed amount, free shipping or
+  buy X get Y; for the whole order, specific products or collections; minimum order, usage
+  limits (total and per customer), start and end dates, and whether it combines with
+  another discount. Each discount shows how many orders used it and how much it took off.
+- **Abandoned checkouts**: shoppers who entered their email at checkout but didn't order,
+  with what was in the cart. Send a reminder email by hand, or turn on automatic reminders
+  after a delay you choose. The email links back to the restored cart, and orders that
+  follow are counted as recovered.
+- **Reviews**: signed-in customers review products from the product page (marked "Verified
+  purchase" when they bought it). Reviews wait for approval; staff publish, hide, reply or
+  delete them, one at a time or in bulk. Product ratings update as reviews are published.
 - **Staff**: invite by email, change roles, deactivate. **Audit log** of every admin change.
 - **Search** in the header finds orders, customers and products.
+
+Scheduled jobs (`vercel.json`) need `CRON_SECRET` set: `/api/cron/release-reservations`
+frees stock held by unpaid checkouts, and `/api/cron/abandoned-checkouts` sends due
+reminders. Vercel's Hobby plan runs them once a day; on a paid plan, run the reminder job
+hourly so emails go out close to the chosen delay.
 
 Uploaded images are stored on disk in `.data/uploads` by default. For production, set
 `STORAGE_PROVIDER=s3` and the `S3_*` variables in `.env` (works with AWS S3, Cloudflare R2,
