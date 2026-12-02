@@ -623,6 +623,10 @@ model Order {
   shippingMethodName      String?
   shippingRateId          String?
   customerNote            String?
+  /// Unguessable id for the public order page (/order/<token>): guests have no account to see it in.
+  accessToken             String?       @unique
+  /// "stripe" or "test" (the built-in test provider). Null for offline methods.
+  paymentProvider         String?
   stripeCheckoutSessionId String?       @unique
   stripePaymentIntentId   String?       @unique
   paymentLinkUrl          String? // admin draft orders

@@ -2,10 +2,10 @@ import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
 
-import { orderAddressSchema, type OrderAddress } from "@/lib/account/schemas";
 import type { CurrentUser } from "@/server/auth/session";
 import { visibleProductWhere } from "@/server/catalog/where";
 import { db } from "@/server/db";
+import { orderDetailsSelect, toOrderDetails } from "@/server/orders/queries";
 
 /**
  * Queries for the signed-in customer's own data. Every function takes the
@@ -71,55 +71,21 @@ export async function getOrderCount(user: CurrentUser) {
   return db.order.count({ where: ownOrdersWhere(user) });
 }
 
-function parseAddress(value: unknown): OrderAddress | null {
-  const parsed = orderAddressSchema.safeParse(value);
-  return parsed.success ? parsed.data : null;
-}
-
 export async function getOrder(user: CurrentUser, number: number) {
   const order = await db.order.findFirst({
     where: { number, ...ownOrdersWhere(user) },
     select: {
+      ...orderDetailsSelect,
       id: true,
       number: true,
       status: true,
       paymentStatus: true,
-      paymentMethod: true,
-      email: true,
-      currency: true,
-      pricesIncludeTax: true,
-      subtotalCents: true,
-      discountCents: true,
-      shippingCents: true,
-      taxCents: true,
-      totalCents: true,
-      refundedCents: true,
-      shippingMethodName: true,
-      shippingAddress: true,
-      billingAddress: true,
-      customerNote: true,
       createdAt: true,
       placedAt: true,
       paidAt: true,
       shippedAt: true,
       deliveredAt: true,
       cancelledAt: true,
-      items: {
-        orderBy: { id: "asc" },
-        select: {
-          id: true,
-          productId: true,
-          productTitle: true,
-          variantTitle: true,
-          sku: true,
-          imageUrl: true,
-          unitPriceCents: true,
-          quantity: true,
-          totalCents: true,
-          refundedQuantity: true,
-          variant: { select: { product: { select: { slug: true, status: true } } } },
-        },
-      },
       shipments: {
         orderBy: { shippedAt: "asc" },
         select: {
@@ -130,20 +96,10 @@ export async function getOrder(user: CurrentUser, number: number) {
           shippedAt: true,
         },
       },
-      refunds: {
-        where: { status: "SUCCEEDED" },
-        orderBy: { createdAt: "asc" },
-        select: { id: true, amountCents: true, createdAt: true },
-      },
-      discounts: { select: { code: true, title: true, amountCents: true } },
     },
   });
   if (!order) return null;
-  return {
-    ...order,
-    shippingAddress: parseAddress(order.shippingAddress),
-    billingAddress: parseAddress(order.billingAddress),
-  };
+  return { ...order, details: toOrderDetails(order) };
 }
 
 export type AccountOrder = NonNullable<Awaited<ReturnType<typeof getOrder>>>;

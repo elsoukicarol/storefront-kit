@@ -36,9 +36,18 @@ type CartContextValue = {
   add: (variantId: string, quantity: number) => Promise<boolean>;
   setQuantity: (variantId: string, quantity: number) => void;
   remove: (variantId: string) => void;
+  /** Reload from the server (e.g. after an order removed items). */
+  refresh: () => void;
+  /** Drop items that were just bought. Guests' carts are only in this browser, so the page does it. */
+  removePurchased: (orderKey: string, variantIds: readonly string[]) => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
+
+/** The guest cart in this browser (ids + quantities). Empty for signed-in shoppers. */
+export function readGuestCartLines(): CartLine[] {
+  return readLocal();
+}
 
 function readLocal(): CartLine[] {
   try {
@@ -133,9 +142,39 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [run],
   );
 
+  const refresh = useCallback(() => void run(), [run]);
+
+  const removePurchased = useCallback(
+    (orderKey: string, variantIds: readonly string[]) => {
+      // Once per order and tab, so re-adding the same item later isn't undone on a revisit.
+      const key = `cart:cleared:${orderKey}`;
+      try {
+        if (window.sessionStorage.getItem(key)) return void run();
+        window.sessionStorage.setItem(key, "1");
+      } catch {
+        // Storage unavailable: clearing again on a revisit is harmless.
+      }
+      const bought = new Set(variantIds);
+      writeLocal(readLocal().filter((l) => !bought.has(l.variantId)));
+      void run();
+    },
+    [run],
+  );
+
   const value = useMemo<CartContextValue>(
-    () => ({ view, loading: view === null, pending, isOpen, setOpen, add, setQuantity, remove }),
-    [view, pending, isOpen, add, setQuantity, remove],
+    () => ({
+      view,
+      loading: view === null,
+      pending,
+      isOpen,
+      setOpen,
+      add,
+      setQuantity,
+      remove,
+      refresh,
+      removePurchased,
+    }),
+    [view, pending, isOpen, add, setQuantity, remove, refresh, removePurchased],
   );
 
   return <CartContext value={value}>{children}</CartContext>;

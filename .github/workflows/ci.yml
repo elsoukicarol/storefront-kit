@@ -16,6 +16,8 @@ env:
   AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
   AUTH_TRUST_HOST: "true"
   EMAIL_PROVIDER: console
+  # E2E runs the production build with the built-in test payment page (no Stripe account).
+  ALLOW_TEST_PAYMENTS: "true"
 
 jobs:
   checks:

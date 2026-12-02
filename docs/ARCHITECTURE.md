@@ -223,7 +223,7 @@ STAFF see the dashboard without profit figures. Hard-coded guards:
   cart arrives with a signed-in request, it is merged by adding quantities together.
   That's how "merged on login" works: the header re-renders with the new user id, and
   the cart reloads. Adding to the cart doesn't reserve stock; that happens at checkout
-  (Phase 4).
+  (Phase 4, see below).
 - **Account**: profile (with recorded marketing-consent timestamps), address book
   (ISO 3166-2 states for US/CA/AU, since tax depends on them), order history and
   detail. Guest orders placed with the same email show up once the email is
@@ -235,6 +235,68 @@ STAFF see the dashboard without profit figures. Hard-coded guards:
 - `/admin` currently has placeholder pages that enforce their permissions (dashboard,
   settings, staff). Phase 5a builds the real admin on top of the same guards.
 
+## Checkout & payments (Phase 4)
+
+- **One calculation, run twice.** `computeQuote` (`src/lib/checkout/quote.ts`) is pure:
+  lines → discounts → shipping → tax → totals. The checkout page calls it (through
+  `quoteCheckoutAction`) on every change to show the summary, and `placeOrder` runs it
+  again with fresh data. The browser only sends choices (address, shipping rate, code,
+  payment method) plus the total it showed. If the server's total differs, the order
+  isn't placed and the shopper sees the new numbers first.
+- **Order of operations**: discounts apply to item prices; shipping thresholds
+  (`freeAboveCents`, price-based rates) use the discounted subtotal; tax is per line
+  after discounts, plus shipping when the rate says so. Inclusive prices keep the total
+  and extract the tax; exclusive prices add it. Rounding happens per line, and
+  order-level discounts are spread over lines with a largest-remainder split
+  (`allocate`), so line totals always add up to the order total.
+- **Discounts**: dates, usage limits and per-customer limits are checked against the DB
+  (`resolveDiscountCode`); the stacking rules (one code + the best automatic one, if
+  both combine; otherwise the bigger wins and the shopper is told why) are pure
+  (`selectDiscounts`). Fixed amounts convert without the price rounding rule (€13.80,
+  not €13.99). Usage is counted with a conditional `UPDATE … WHERE usageCount <
+usageLimit` inside the order transaction, so a limit can't be overshot by concurrent
+  orders. Cancelling an unpaid order gives the use back.
+- **Shipping**: the most specific zone wins (`US-HI` before `US`); options keep the
+  admin's order; the default is the first delivery option (never local pickup).
+- **Placing an order** is one transaction: create the order, reserve stock with
+  `UPDATE "ProductVariant" SET stock = stock - n WHERE id = … AND (stock >= n OR
+backorder) RETURNING stock` (rows locked in a fixed order so concurrent checkouts can't
+  deadlock), snapshot the items, record discounts. If any row doesn't update, the whole
+  order rolls back and the shopper is told which item sold out. Placing orders is
+  rate-limited per IP, because each attempt holds stock.
+- **Payment providers** sit behind `PaymentProvider` (`src/server/providers/payments`):
+  create a hosted checkout, expire it, and turn webhooks into provider-neutral
+  `PaymentEvent`s. Stripe Checkout gets ad-hoc prices per line, a tax line (exclusive
+  prices only), the shipping rate, and our discount as a one-off coupon, so Stripe's
+  total equals ours to the cent (a mismatch is still flagged on the order).
+- **Test provider**: without Stripe keys, checkout redirects to `/checkout/test-payment`,
+  whose buttons emit the same events a webhook would. Local dev, CI and E2E need no
+  Stripe account. Env validation refuses it in production unless
+  `ALLOW_TEST_PAYMENTS=true` (for a public demo).
+- **Webhooks are the source of truth.** Returning from Stripe never marks an order paid;
+  `/order/<token>` polls until the webhook lands. Each event id is inserted into
+  `ProcessedWebhookEvent` in the same transaction as its effect, so redelivered events
+  are no-ops. Delayed methods (bank debits) move the order to `AWAITING` and keep the
+  stock; `async_payment_failed` and `checkout.session.expired` cancel and restock.
+  Payment arriving for an order that was already cancelled is recorded as
+  `PAID_AFTER_CANCEL` for staff to resolve rather than silently re-reserving stock.
+- **Reservations**: online orders hold stock until the Stripe session expires (at least
+  30 minutes, `checkoutReservationMinutes`) plus a 10-minute grace period. Expired holds
+  are released by the expiry webhook, before every new order, and by
+  `/api/cron/release-reservations` (daily on Vercel's Hobby plan). Leaving the payment
+  page via "back" cancels that order at once, so retrying doesn't hold stock twice.
+- **Offline methods** (cash on delivery, bank transfer) place the order immediately with
+  `paymentStatus: AWAITING`; the instructions appear on the confirmation page and email.
+  A fully discounted order is paid on placement.
+- **Order access**: `/order/<token>` uses a random 24-byte `accessToken`, so guests can see
+  their order without an account and order numbers can't be enumerated. The page is
+  `noindex` and sends no referrer.
+- **After an order is confirmed** (paid, or placed offline): best-seller counts go up, the
+  bought items leave the customer's saved cart, and the confirmation plus the
+  new-order alert (`StoreSettings.alertEmail`, falling back to the brand's contact
+  email) are sent in `after()`. Email failures are logged as order events and never
+  fail the payment.
+
 ## Versions (pinned at scaffold time)
 
 | Package    | Version  | Note                                                                                                                        |
@@ -245,4 +307,5 @@ STAFF see the dashboard without profit figures. Hard-coded guards:
 | Prisma     | 7.10     | `latest` on npm is an 8.0 RC, so we stay on the stable line. Uses the `prisma-client` generator and the `pg` driver adapter |
 | Tailwind   | 4.3      | CSS-first config; tokens in `globals.css`                                                                                   |
 | Zod        | 4.6      |                                                                                                                             |
+| stripe     | 23.2     | Stripe API version 2026-11-18 (pinned by the SDK)                                                                           |
 | Auth.js    | 5.0 beta | the App Router line of `next-auth` (5.0.0-beta.32, pinned)                                                                  |

@@ -77,29 +77,36 @@ export const profileSchema = z.object({
   marketingConsent: checkbox,
 });
 
+const addressFields = {
+  firstName: z.string().trim().min(1, "Required.").max(80),
+  lastName: z.string().trim().min(1, "Required.").max(80),
+  company: optionalText(120),
+  line1: z.string().trim().min(1, "Required.").max(200),
+  line2: optionalText(200),
+  city: z.string().trim().min(1, "Required.").max(120),
+  region: optionalText(80),
+  postalCode: z.string().trim().min(1, "Required.").max(20),
+  country: z.enum(COUNTRY_CODES, "Choose a country."),
+  phone: optionalText(40),
+};
+
+/** Countries with a known subdivision list need one of its codes (tax depends on it). */
+function requireKnownRegion(a: { country: string; region: string | null }, ctx: z.RefinementCtx) {
+  if (REGIONS[a.country as keyof typeof REGIONS] && !isKnownRegion(a.country, a.region)) {
+    ctx.addIssue({ code: "custom", path: ["region"], message: "Choose a state or province." });
+  }
+}
+
 export const addressSchema = z
-  .object({
-    firstName: z.string().trim().min(1, "Required.").max(80),
-    lastName: z.string().trim().min(1, "Required.").max(80),
-    company: optionalText(120),
-    line1: z.string().trim().min(1, "Required.").max(200),
-    line2: optionalText(200),
-    city: z.string().trim().min(1, "Required.").max(120),
-    region: optionalText(80),
-    postalCode: z.string().trim().min(1, "Required.").max(20),
-    country: z.enum(COUNTRY_CODES, "Choose a country."),
-    phone: optionalText(40),
-    isDefaultShipping: checkbox,
-    isDefaultBilling: checkbox,
-  })
-  .superRefine((a, ctx) => {
-    // Countries with a known subdivision list need one of its codes (tax depends on it).
-    if (REGIONS[a.country] && !isKnownRegion(a.country, a.region)) {
-      ctx.addIssue({ code: "custom", path: ["region"], message: "Choose a state or province." });
-    }
-  });
+  .object({ ...addressFields, isDefaultShipping: checkbox, isDefaultBilling: checkbox })
+  .superRefine(requireKnownRegion);
 
 export type AddressInput = z.output<typeof addressSchema>;
+
+/** An address typed (or picked) at checkout. Same rules as the address book. */
+export const checkoutAddressSchema = z.object(addressFields).superRefine(requireKnownRegion);
+
+export type CheckoutAddress = z.output<typeof checkoutAddressSchema>;
 
 /** First message per field, for showing next to inputs. */
 export type FieldErrors = Partial<Record<string, string>>;
