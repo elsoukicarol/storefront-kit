@@ -1,5 +1,6 @@
 "use client";
 
+import { MinusIcon, PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { cn } from "cn";
@@ -12,9 +13,12 @@ import {
   selectValue,
   type Selection,
 } from "@/lib/catalog/variants";
+import { Button } from "@/components/ui/button";
+import { maxQuantityFor } from "@/lib/cart/cart";
 import { resolvePrice, type CurrencyContext } from "@/lib/money/money";
 import type { ProductDetail } from "@/server/catalog/queries";
 
+import { useCart } from "../cart/cart-provider";
 import { Price } from "../price";
 import { ProductImage } from "../product-image";
 
@@ -29,6 +33,8 @@ type ProductViewProps = {
   /** Server-rendered extras below the purchase panel (description, rating…). */
   children?: React.ReactNode;
   header: React.ReactNode;
+  /** Wishlist toggle, rendered by the server (it depends on who is signed in). */
+  wishlist?: React.ReactNode;
 };
 
 function stockMessage(stock: number, allowBackorder: boolean, threshold: number) {
@@ -45,8 +51,11 @@ export function ProductView({
   ctx,
   initialVariantId,
   header,
+  wishlist,
   children,
 }: ProductViewProps) {
+  const cart = useCart();
+  const [quantity, setQuantity] = useState(1);
   const startVariant = product.variants.find((v) => v.id === initialVariantId);
   const [selection, setSelection] = useState<Selection>(
     () => startVariant?.options ?? initialSelection(product.variants, product.allowBackorder),
@@ -58,6 +67,14 @@ export function ProductView({
   const price = useMemo(() => resolvePrice(variant, ctx), [variant, ctx]);
   const stock = stockMessage(variant.stock, product.allowBackorder, product.lowStockThreshold);
   const hasOptions = product.options.length > 0;
+
+  const available = isAvailable(variant, product.allowBackorder);
+  const maxQuantity = maxQuantityFor({
+    purchasable: true,
+    stock: variant.stock,
+    allowBackorder: product.allowBackorder,
+  });
+  const qty = Math.max(1, Math.min(quantity, maxQuantity || 1));
 
   const choose = (name: string, value: string) => {
     const next = selectValue(product.variants, selection, name, value, product.allowBackorder);
@@ -170,11 +187,54 @@ export function ProductView({
           />
           {stock.text}
         </p>
-        {!isAvailable(variant, product.allowBackorder) && hasOptions && (
+        {!available && hasOptions && (
           <p className="-mt-4 text-sm text-muted-foreground">
             Try another {product.options.at(-1)?.name.toLowerCase()}.
           </p>
         )}
+
+        <div className="flex flex-wrap items-stretch gap-3">
+          <div className="flex items-center rounded-md border" role="group" aria-label="Quantity">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-lg"
+              className="h-11"
+              aria-label="Decrease quantity"
+              disabled={!available || qty <= 1}
+              onClick={() => setQuantity(qty - 1)}
+            >
+              <MinusIcon />
+            </Button>
+            <span className="min-w-10 text-center tabular-nums" aria-live="polite">
+              <span className="sr-only">Quantity </span>
+              {qty}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-lg"
+              className="h-11"
+              aria-label="Increase quantity"
+              disabled={!available || qty >= maxQuantity}
+              onClick={() => setQuantity(qty + 1)}
+            >
+              <PlusIcon />
+            </Button>
+          </div>
+          <Button
+            type="button"
+            size="lg"
+            className="h-11 min-w-48 flex-1 text-base"
+            disabled={!available || cart.pending}
+            onClick={async () => {
+              if (await cart.add(variant.id, qty)) setQuantity(1);
+            }}
+          >
+            {!available ? "Sold out" : cart.pending ? "Adding…" : "Add to cart"}
+          </Button>
+          {wishlist}
+        </div>
 
         {children}
       </div>

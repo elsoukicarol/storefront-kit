@@ -13,6 +13,8 @@ import {
 } from "@/components/ui/select";
 import { setCurrencyAction } from "@/server/actions/storefront";
 
+import { requestCartRefresh } from "./cart/cart-provider";
+
 type CurrencySwitcherProps = { current: string; options: string[] };
 
 export function CurrencySwitcher({ current, options }: CurrencySwitcherProps) {
@@ -29,6 +31,7 @@ export function CurrencySwitcher({ current, options }: CurrencySwitcherProps) {
           const result = await setCurrencyAction(code);
           if (!result.ok) toast.error(result.message);
           router.refresh();
+          requestCartRefresh();
         })
       }
     >

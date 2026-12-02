@@ -15,6 +15,8 @@ import type { BrandConfig } from "@/lib/brand/schema";
 import { getMenu } from "@/server/catalog/queries";
 import { getCurrencies, getRequestCurrency } from "@/server/currency";
 
+import { AccountMenu } from "./account-menu";
+import { CartSheet } from "./cart/cart-sheet";
 import { CurrencySwitcher } from "./currency-switcher";
 import { MobileNav } from "./mobile-nav";
 
@@ -68,7 +70,7 @@ export async function Header({ brand }: { brand: BrandConfig }) {
           </ul>
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <form action="/search" role="search" className="relative hidden sm:block">
             <label htmlFor="header-search" className="sr-only">
               Search products
@@ -93,6 +95,10 @@ export async function Header({ brand }: { brand: BrandConfig }) {
           <Suspense fallback={<div className="w-[5.5rem]" />}>
             <CurrencyControl />
           </Suspense>
+          <Suspense fallback={<div className="size-8" />}>
+            <AccountMenu wishlist={brand.features.wishlist} />
+          </Suspense>
+          <CartSheet />
         </div>
       </div>
     </header>

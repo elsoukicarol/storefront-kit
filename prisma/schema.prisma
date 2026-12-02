@@ -42,6 +42,8 @@ model User {
   preferredCurrency  String?
   tags               String[]
   lastLoginAt        DateTime?
+  /// Bumped on password change/reset or deactivation; JWTs carrying an older value are rejected.
+  sessionVersion     Int       @default(0)
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 

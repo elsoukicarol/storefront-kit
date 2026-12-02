@@ -8,6 +8,9 @@ import { ProductGrid, ProductGridSkeleton } from "@/components/storefront/produc
 import { ProductView } from "@/components/storefront/product/product-view";
 import { ProductReviews } from "@/components/storefront/product/reviews";
 import { RatingStars } from "@/components/storefront/rating-stars";
+import { WishlistButton } from "@/components/storefront/wishlist-button";
+import { getWishlistProductIds } from "@/server/account/queries";
+import { getCurrentUser } from "@/server/auth/session";
 import { ancestorsOf } from "@/lib/catalog/categories";
 import { getCategoryTree, getProductBySlug, getRelatedProducts } from "@/server/catalog/queries";
 import { getRequestCurrency } from "@/server/currency";
@@ -57,6 +60,28 @@ async function RelatedProducts({
   );
 }
 
+async function ProductWishlist({
+  productId,
+  productTitle,
+  slug,
+}: {
+  productId: string;
+  productTitle: string;
+  slug: string;
+}) {
+  const user = await getCurrentUser();
+  const ids = user ? await getWishlistProductIds(user) : [];
+  return (
+    <WishlistButton
+      productId={productId}
+      productTitle={productTitle}
+      wishlisted={ids.includes(productId)}
+      signedIn={!!user}
+      returnTo={`/products/${slug}`}
+    />
+  );
+}
+
 async function ProductContent({ params, searchParams }: PageProps<"/products/[slug]">) {
   const [{ slug }, query, brand, ctx, tree] = await Promise.all([
     params,
@@ -82,6 +107,17 @@ async function ProductContent({ params, searchParams }: PageProps<"/products/[sl
         product={product}
         ctx={ctx}
         initialVariantId={variantParam}
+        wishlist={
+          brand.features.wishlist && (
+            <Suspense fallback={<div className="size-11 shrink-0 rounded-md border" />}>
+              <ProductWishlist
+                productId={product.id}
+                productTitle={product.title}
+                slug={product.slug}
+              />
+            </Suspense>
+          )
+        }
         header={
           <div className="space-y-3">
             <Breadcrumbs

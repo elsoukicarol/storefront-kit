@@ -97,20 +97,51 @@ export async function seedPeople(db: PrismaClient, rnd: Random) {
   const now = Date.now();
   const day = 86_400_000;
 
+  const customers: SeededCustomer[] = [];
+  const demoPlace: Place = PLACES[5]![0]; // Portland
   for (const account of DEMO_ACCOUNTS) {
-    await db.user.create({
+    const isCustomer = account.role === "CUSTOMER";
+    const [firstName, ...rest] = account.name.split(" ");
+    const user = await db.user.create({
       data: {
         ...account,
         passwordHash,
         emailVerified: new Date(now - 120 * day),
         createdAt: new Date(now - 120 * day),
+        phone: isCustomer ? "+1 555 0100 4242" : null,
+        // The demo customer gets an address book so the account area has something to show.
+        addresses: isCustomer
+          ? {
+              create: {
+                firstName: firstName!,
+                lastName: rest.join(" "),
+                line1: "42 Demo Street",
+                city: demoPlace.city,
+                region: demoPlace.region,
+                postalCode: demoPlace.postalCode,
+                country: demoPlace.country,
+                phone: "+1 555 0100 4242",
+                isDefaultShipping: true,
+                isDefaultBilling: true,
+              },
+            }
+          : undefined,
       },
     });
+    // ...and is first in the "loyal repeat buyers" pool, so they have an order history.
+    if (isCustomer) {
+      customers.push({
+        id: user.id,
+        email: account.email,
+        name: account.name,
+        place: demoPlace,
+        phone: "+1 555 0100 4242",
+      });
+    }
   }
 
-  const customers: SeededCustomer[] = [];
   const used = new Set<string>();
-  while (customers.length < 80) {
+  while (customers.length < 81) {
     const first = rnd.pick(FIRST);
     const last = rnd.pick(LAST);
     const email =

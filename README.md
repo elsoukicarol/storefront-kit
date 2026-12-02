@@ -12,7 +12,7 @@ PostgreSQL + Prisma, Stripe. Rebrand it from one config file or from the admin p
 Requires Node 22+ and Docker.
 
 ```bash
-cp .env.example .env
+cp .env.example .env     # then set AUTH_SECRET: npx auth secret
 npm install
 npm run services:up      # Postgres (localhost:5433) + Mailpit (http://localhost:8025)
 npm run db:migrate
@@ -40,6 +40,10 @@ days and reviews. Product images are generated illustrations in `public/demo/`.
 
 Demo logins (password `demo-password-123`, override with `SEED_DEMO_PASSWORD`):
 `owner@example.com`, `admin@example.com`, `staff@example.com`, `customer@example.com`.
+The demo customer has an order history and a saved address.
+
+Emails (welcome/verify, password reset) land in Mailpit at http://localhost:8025.
+Google sign-in appears once `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` are set.
 
 Catalog reads are cached by Next.js. After `npm run db:reset`, restart the dev server
 so it doesn't serve data with the old ids. In normal use, admin changes invalidate the

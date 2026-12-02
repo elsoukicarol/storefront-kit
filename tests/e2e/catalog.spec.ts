@@ -61,7 +61,8 @@ test.describe("catalog", () => {
   test("sold-out variants are announced", async ({ page }) => {
     await page.goto("/products/stoneware-mug");
     await page.getByRole("radio", { name: /Charcoal/ }).click();
-    await expect(page.getByText("Sold out", { exact: true })).toBeVisible();
+    await expect(page.locator("p").getByText("Sold out", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sold out" })).toBeDisabled();
   });
 
   test("draft, scheduled and archived products are not reachable", async ({ page }) => {

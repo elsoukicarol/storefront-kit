@@ -190,6 +190,51 @@ STAFF see the dashboard without profit figures. Hard-coded guards:
 - **Passwords** use Node's built-in scrypt (`src/server/auth/password.ts`), with the
   parameters stored in each hash so they can be raised later.
 
+## Cart, auth & accounts (Phase 3)
+
+- **Auth.js v5** with JWT sessions (needed for email + password), Google OAuth when
+  configured, and no database adapter. The JWT holds only the user id and a
+  `sessionVersion`. `getCurrentUser()` (`src/server/auth/session.ts`) re-reads the user
+  on every request and rejects disabled users and stale sessions. Changing or resetting
+  a password bumps `sessionVersion`, which signs out every other device.
+- **Guards**: `requireUser()` redirects to sign-in with a safe `callbackUrl`.
+  `requirePermission()` renders the 403 page (`forbidden()`, `authInterrupts`).
+  `assertPermission()` throws for server actions and route handlers. Every admin page
+  checks its own permission; layouts never do the checking alone.
+- **Google linking**: only Google-verified emails are accepted. Linking Google to an
+  existing account whose email was never verified removes its password. This prevents
+  account pre-hijacking, where someone registers your email first and keeps their
+  password.
+- **Passwords**: scrypt; at least 10 characters. Failed sign-ins are rate-limited per email
+  (10 per 15 minutes) and per IP (50 per 15 minutes), in Postgres (`RateLimitBucket`,
+  keys hashed). Sign-up and password-reset requests are limited too. Unknown emails
+  are still hashed against a dummy, so response times don't reveal which accounts
+  exist. Password-reset requests always give the same answer, and the email is sent
+  in `after()`. The client IP comes from `X-Forwarded-For`, so deploy behind a proxy
+  that sets it.
+- **Email tokens** (verify email, reset password) are random 32-byte strings. Only
+  their SHA-256 is stored. They are single-use and expire (24 h / 60 min).
+- **Sign-up reveals existing emails** ("there's already an account"). Hiding it would
+  confuse real customers, and the per-IP limit stops bulk checking.
+- **Cart**: guests keep `{variantId, quantity}` lines in localStorage. Signed-in
+  shoppers' carts live in `Cart`/`CartItem`. One server action (`cartAction`) handles
+  both. It prices every line on the server (shopper's currency, manual prices first),
+  lowers quantities above stock, and flags sold-out or removed items. When a guest
+  cart arrives with a signed-in request, it is merged by adding quantities together.
+  That's how "merged on login" works: the header re-renders with the new user id, and
+  the cart reloads. Adding to the cart doesn't reserve stock; that happens at checkout
+  (Phase 4).
+- **Account**: profile (with recorded marketing-consent timestamps), address book
+  (ISO 3166-2 states for US/CA/AU, since tax depends on them), order history and
+  detail. Guest orders placed with the same email show up once the email is
+  verified. There's also a wishlist (`features.wishlist`).
+- **Email** goes through `EmailProvider` (`src/server/providers/email`): Mailpit's
+  HTTP API locally, Resend in production, console in CI. Templates are React Email
+  components (`src/emails`) styled from the brand palette. A failed send is logged
+  and never breaks the request.
+- `/admin` currently has placeholder pages that enforce their permissions (dashboard,
+  settings, staff). Phase 5a builds the real admin on top of the same guards.
+
 ## Versions (pinned at scaffold time)
 
 | Package    | Version  | Note                                                                                                                        |
@@ -200,4 +245,4 @@ STAFF see the dashboard without profit figures. Hard-coded guards:
 | Prisma     | 7.10     | `latest` on npm is an 8.0 RC, so we stay on the stable line. Uses the `prisma-client` generator and the `pg` driver adapter |
 | Tailwind   | 4.3      | CSS-first config; tokens in `globals.css`                                                                                   |
 | Zod        | 4.6      |                                                                                                                             |
-| Auth.js    | 5.0 beta | (Phase 3) the App Router line of `next-auth`                                                                                |
+| Auth.js    | 5.0 beta | the App Router line of `next-auth` (5.0.0-beta.32, pinned)                                                                  |

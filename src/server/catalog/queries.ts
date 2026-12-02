@@ -582,3 +582,17 @@ export async function getPage(slug: string) {
     },
   });
 }
+
+/** Cards for specific products (e.g. a wishlist), in the given order. Hidden products are skipped. */
+export async function getProductCardsByIds(ids: readonly string[]): Promise<ProductCardData[]> {
+  "use cache";
+  cacheTag(CATALOG_TAG);
+  cacheLife("minutes");
+  if (ids.length === 0) return [];
+  const rows = await db.product.findMany({
+    where: { id: { in: [...ids] }, ...visibleProductWhere(new Date()) },
+    select: cardSelect,
+  });
+  const byId = new Map(rows.map((row) => [row.id, toCard(row)]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}
