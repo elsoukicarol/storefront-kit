@@ -83,6 +83,14 @@ export const AUTH_LIMITS = {
   resetPerIp: { limit: 20, windowSeconds: 60 * 60 },
 } as const;
 
+/**
+ * Placing an order reserves stock, so unlimited attempts would let someone hold
+ * the whole inventory with checkouts they never pay for.
+ */
+export const CHECKOUT_LIMITS = {
+  placeOrderPerIp: { limit: 15, windowSeconds: 15 * 60 },
+} as const;
+
 /** Check and count in one go, for endpoints where every attempt counts. */
 export async function consume(
   key: string,

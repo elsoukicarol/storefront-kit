@@ -42,12 +42,30 @@ Demo logins (password `demo-password-123`, override with `SEED_DEMO_PASSWORD`):
 `owner@example.com`, `admin@example.com`, `staff@example.com`, `customer@example.com`.
 The demo customer has an order history and a saved address.
 
-Emails (welcome/verify, password reset) land in Mailpit at http://localhost:8025.
+Emails (welcome/verify, password reset, order confirmations, new-order alerts) land in
+Mailpit at http://localhost:8025.
 Google sign-in appears once `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` are set.
 
 Catalog reads are cached by Next.js. After `npm run db:reset`, restart the dev server
 so it doesn't serve data with the old ids. In normal use, admin changes invalidate the
 cache automatically.
+
+## Checkout and payments
+
+Checkout works out of the box: without Stripe keys, "Continue to payment" opens a built-in
+**test payment page** (Pay / Decline / Cancel) that behaves like Stripe Checkout, so you can
+try the whole flow with no account. Try the codes `WELCOME10`, `FREESHIP50` and
+`SOCKS3FOR2`.
+
+To take real (test-mode) payments with Stripe:
+
+1. Put your test keys in `.env`: `STRIPE_SECRET_KEY=sk_test_…`
+2. Forward webhooks locally with the [Stripe CLI](https://docs.stripe.com/stripe-cli):
+   `stripe listen --forward-to localhost:3000/api/webhooks/stripe`, then copy the
+   `whsec_…` it prints into `STRIPE_WEBHOOK_SECRET` and restart `npm run dev`.
+3. Pay with the test card `4242 4242 4242 4242`, any future date and any CVC.
+
+Orders are only marked paid by the webhook, never by the browser coming back.
 
 ## Rebranding (preview)
 
