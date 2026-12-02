@@ -467,6 +467,34 @@ backorder) RETURNING stock` (rows locked in a fixed order so concurrent checkout
   here (cart reminders have their own switch).
 - Admin toasts appear at the top: the sticky save bars sit at the bottom.
 
+## Admin: categories and collections (Phase 5d)
+
+- **Category tree** (`src/lib/catalog/admin.ts`, `src/server/admin/catalog/categories.ts`).
+  A save checks the whole tree (`isValidParent`) so a category can't sit under itself or
+  a descendant; the editor also leaves those out of the parent list. Moving to a new
+  parent puts the category last among its new siblings. Deleting moves its children up
+  to its parent and leaves products uncategorized (`onDelete: SetNull`).
+- **Automatic collections refer to categories by slug.** Renaming a category's slug
+  rewrites those rules in the same transaction; deleting a category a rule uses is
+  refused, naming the collections.
+- **Collections** (`src/server/admin/catalog/collections.ts`). The input is validated for
+  its type, and only what that type uses is stored (products for manual, rules for
+  automatic), so switching back can't revive stale data. Manual product links are
+  replaced whole with their positions. Counts and the rules preview use the same
+  `rulesWhere`/`visibleProductWhere` as the storefront, so "visible to shoppers" matches
+  what shoppers get. A collection a discount targets can't be deleted.
+- **Home page order** is `Collection.homePosition` (null = not featured). Featuring one
+  appends it; the order panel saves the whole featured list and is refused if the set
+  changed since the page loaded.
+- **Ordering UI**: `ReorderList` (native drag and drop plus up/down buttons and a live
+  announcement, so it works with a keyboard and screen readers) and `MoveButtons` (one
+  step at a time through a server action, for long lists like the category tree).
+- Every change calls `updateTag("catalog")`.
+- **"New" forms start blank** (`FreshForm`). With Cache Components, Next keeps visited
+  routes mounted (hidden, in React `<Activity>`) with their state, so going back to
+  `/…/new` showed the last thing created. Editors bump a key on successful create, in the
+  same transition as navigating away.
+
 ## Versions (pinned at scaffold time)
 
 | Package    | Version  | Note                                                                                                                        |

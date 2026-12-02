@@ -7,6 +7,7 @@ import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { Field, SearchPicker, SELECT } from "@/components/admin/form-fields";
+import { useResetForm } from "@/components/admin/fresh-form";
 import { Panel } from "@/components/admin/page";
 import { MoneyInput } from "@/components/admin/products/editor/money-input";
 import { Button } from "@/components/ui/button";
@@ -84,6 +85,7 @@ export function DraftEditor({
   locale: string;
 }) {
   const router = useRouter();
+  const resetForm = useResetForm();
   const [value, setValue] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<DraftPreview | null>(null);
@@ -238,7 +240,10 @@ export function DraftEditor({
         setDirty(false);
         setErrors({});
         toast.success(value.orderId ? "Draft saved." : "Draft created.");
-        router.push(`/admin/orders/${result.data.number}`);
+        startSaving(() => {
+          if (!value.orderId) resetForm();
+          router.push(`/admin/orders/${result.data.number}`);
+        });
       } else {
         setErrors(result.fieldErrors ?? {});
         toast.error(result.error);

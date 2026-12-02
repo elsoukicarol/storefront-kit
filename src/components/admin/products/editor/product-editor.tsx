@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { cn } from "cn";
 
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
+import { useResetForm } from "@/components/admin/fresh-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -84,6 +85,7 @@ export function ProductEditor({
   aside?: React.ReactNode;
 }) {
   const router = useRouter();
+  const resetForm = useResetForm();
   const ids = useId();
   const isNew = initial.id === null;
   const [state, setState] = useState<FormState>(() => toState(initial));
@@ -144,8 +146,12 @@ export function ProductEditor({
       }
       setSaved(JSON.stringify(state)); // so navigating away doesn't warn
       toast.success(isNew ? "Product created." : "Product saved.");
-      if (isNew) router.replace(`/admin/products/${result.data.id}`);
-      else router.refresh(); // reload ids of new variants, fresh stock
+      if (isNew) {
+        startTransition(() => {
+          resetForm();
+          router.replace(`/admin/products/${result.data.id}`);
+        });
+      } else router.refresh(); // reload ids of new variants, fresh stock
     });
   };
 

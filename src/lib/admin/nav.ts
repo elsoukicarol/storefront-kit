@@ -25,7 +25,9 @@ export type AdminNavItem = {
     | "pages"
     | "banners"
     | "navigation"
-    | "emails";
+    | "emails"
+    | "categories"
+    | "collections";
   permission: Permission;
 };
 
@@ -68,6 +70,18 @@ export const ADMIN_NAV: { title?: string; items: AdminNavItem[] }[] = [
         label: "Inventory",
         icon: "inventory",
         permission: "products.read",
+      },
+      {
+        href: "/admin/categories",
+        label: "Categories",
+        icon: "categories",
+        permission: "catalog.manage",
+      },
+      {
+        href: "/admin/collections",
+        label: "Collections",
+        icon: "collections",
+        permission: "catalog.manage",
       },
       {
         href: "/admin/products/import",

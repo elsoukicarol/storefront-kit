@@ -77,6 +77,13 @@ Sign in as `owner@example.com` (password from [Demo data](#demo-data)) and open
   compare-at price, cost, SKU, barcode, weight, starting stock, image), SEO fields and
   scheduled publishing. The table has search, filters, sorting and bulk actions (publish,
   unpublish, archive, change price, add to a collection, set stock, delete).
+- **Categories**: nested categories with a description, image and SEO fields; reorder
+  siblings, move a category under another (it can't go under its own subcategory), and
+  delete (subcategories move up a level; products stay, without a category).
+- **Collections**: hand-picked (search products, drag to reorder) or automatic (rules on
+  tag, price and category, with a live count of what matches), sorted by hand, best
+  selling, newest, price or name. Feature collections on the home page and drag them into
+  order.
 - **Inventory**: stock per variant with low/out-of-stock filters, adjustments with a reason
   (restock, damaged, count correction) and a full history per variant.
 - **CSV import/export**: one row per variant. Every file is checked first and imports are

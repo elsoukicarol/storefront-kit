@@ -6,6 +6,7 @@ import { useId, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
+import { useResetForm } from "@/components/admin/fresh-form";
 import { Field } from "@/components/admin/form-fields";
 import { Checkbox } from "@/components/admin/orders/order-actions";
 import { Panel } from "@/components/admin/page";
@@ -28,6 +29,7 @@ export type PageFormValue = {
 
 export function PageEditor({ initial }: { initial: PageFormValue }) {
   const router = useRouter();
+  const resetForm = useResetForm();
   const contentLabel = useId();
   const [p, setP] = useState(initial);
   // New pages follow the title until the handle is edited by hand.
@@ -47,7 +49,12 @@ export function PageEditor({ initial }: { initial: PageFormValue }) {
       }
       setErrors({});
       toast.success(p.id ? "Page saved." : "Page created.");
-      if (!p.id) router.push(`/admin/content/pages/${r.data.id}`);
+      if (!p.id) {
+        startTransition(() => {
+          resetForm();
+          router.push(`/admin/content/pages/${r.data.id}`);
+        });
+      }
     });
   }
 

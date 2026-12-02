@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { FreshForm } from "@/components/admin/fresh-form";
 import { AdminPageHeader } from "@/components/admin/page";
 import { DraftEditor } from "@/components/admin/orders/draft-editor";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,34 +17,36 @@ async function NewDraft() {
   const locale = brand.currency.locale;
   const home = new Intl.Locale(locale).maximize().region ?? "";
   return (
-    <DraftEditor
-      currency={brand.currency.base}
-      locale={locale}
-      countries={countryOptions(locale)}
-      initial={{
-        orderId: null,
-        customerId: null,
-        customerLabel: null,
-        email: "",
-        lines: [],
-        address: {
-          firstName: "",
-          lastName: "",
-          company: "",
-          line1: "",
-          line2: "",
-          city: "",
-          region: "",
-          postalCode: "",
-          country: home,
-          phone: "",
-        },
-        shipping: { kind: "rate", rateId: "" },
-        discountCents: 0,
-        discountReason: "",
-        customerNote: "",
-      }}
-    />
+    <FreshForm>
+      <DraftEditor
+        currency={brand.currency.base}
+        locale={locale}
+        countries={countryOptions(locale)}
+        initial={{
+          orderId: null,
+          customerId: null,
+          customerLabel: null,
+          email: "",
+          lines: [],
+          address: {
+            firstName: "",
+            lastName: "",
+            company: "",
+            line1: "",
+            line2: "",
+            city: "",
+            region: "",
+            postalCode: "",
+            country: home,
+            phone: "",
+          },
+          shipping: { kind: "rate", rateId: "" },
+          discountCents: 0,
+          discountReason: "",
+          customerNote: "",
+        }}
+      />
+    </FreshForm>
   );
 }
 
