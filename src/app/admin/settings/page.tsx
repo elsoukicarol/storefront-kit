@@ -1,4 +1,4 @@
-import { CreditCardIcon, PercentIcon, TruckIcon } from "lucide-react";
+import { CreditCardIcon, PaletteIcon, PercentIcon, TruckIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -17,6 +17,13 @@ const SECTIONS: {
   icon: React.ComponentType<{ className?: string }>;
   permission: Permission;
 }[] = [
+  {
+    href: "/admin/settings/brand",
+    title: "Brand and theme",
+    description: "Store name, logo, colors, fonts, announcement bar, contact and social links.",
+    icon: PaletteIcon,
+    permission: "settings.manage",
+  },
   {
     href: "/admin/settings/shipping",
     title: "Shipping",

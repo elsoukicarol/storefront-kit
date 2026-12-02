@@ -4,10 +4,14 @@ import {
   BoxesIcon,
   ContactIcon,
   FilePenLineIcon,
+  FileTextIcon,
   FileUpIcon,
+  GalleryHorizontalIcon,
   HistoryIcon,
   LayoutDashboardIcon,
   MailIcon,
+  MailsIcon,
+  MenuIcon,
   MessageSquareTextIcon,
   PackageIcon,
   SettingsIcon,
@@ -38,6 +42,10 @@ const ICONS = {
   discounts: TicketPercentIcon,
   abandoned: ShoppingCartIcon,
   reviews: MessageSquareTextIcon,
+  pages: FileTextIcon,
+  banners: GalleryHorizontalIcon,
+  navigation: MenuIcon,
+  emails: MailsIcon,
 } as const;
 
 export function AdminNavLinks({

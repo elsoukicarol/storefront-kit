@@ -3,13 +3,14 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 
 import type { Prisma } from "@/generated/prisma/client";
-import { AbandonedCart, abandonedCartSubject } from "@/emails/abandoned-cart";
+import { AbandonedCart } from "@/emails/abandoned-cart";
 import { mergeCarts, type CartLine } from "@/lib/cart/cart";
 import { formatMoney } from "@/lib/money/money";
 import { buildCartView, saveCartLines, getSavedCartLines } from "@/server/cart/cart";
 import { getCurrencies } from "@/server/currency";
 import { db } from "@/server/db";
 import { getEmailBrand, sendEmail } from "@/server/email/send";
+import { emailCopyFor } from "@/server/email/templates";
 import { env } from "@/server/env";
 
 /**
@@ -200,12 +201,18 @@ export async function sendCartReminder(cartId: string): Promise<ReminderResult> 
   const money = (cents: number) => formatMoney(cents, view.currency.code, view.currency.locale);
   const brand = await getEmailBrand();
   const absolute = (url: string) => (url.startsWith("/") ? new URL(url, siteUrl).toString() : url);
+  const subtotal = money(lines.reduce((sum, l) => sum + l.lineTotalCents, 0));
+  const copy = (await emailCopyFor("ABANDONED_CART", {
+    store: brand.name,
+    name: cart.user?.name || "there",
+    subtotal,
+  }))!;
   const sent = await sendEmail({
     to: cart.email!,
-    subject: abandonedCartSubject(brand),
+    subject: copy.subject,
     react: AbandonedCart({
       brand,
-      name: cart.user?.name ?? null,
+      copy,
       url: new URL(`/cart/recover/${recoveryToken}`, siteUrl).toString(),
       items: lines.map((l) => ({
         title: l.title,
@@ -214,7 +221,7 @@ export async function sendCartReminder(cartId: string): Promise<ReminderResult> 
         total: money(l.lineTotalCents),
         imageUrl: l.image && !/\.svg($|\?)/i.test(l.image.url) ? absolute(l.image.url) : null,
       })),
-      subtotal: money(lines.reduce((sum, l) => sum + l.lineTotalCents, 0)),
+      subtotal,
     }),
   });
   if (!sent) {

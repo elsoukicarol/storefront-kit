@@ -29,7 +29,7 @@ type UploadResponse = {
   error?: string;
 };
 
-async function upload(files: File[]): Promise<MediaItem[]> {
+export async function uploadImages(files: File[]): Promise<MediaItem[]> {
   const body = new FormData();
   const prepared = await Promise.allSettled(files.map(resizeForUpload));
   for (const [i, result] of prepared.entries()) {
@@ -84,7 +84,7 @@ export function MediaManager({
     }
     setUploading((n) => n + files.length);
     try {
-      const added = await upload(files);
+      const added = await uploadImages(files);
       if (added.length) onAppend(added);
     } finally {
       setUploading((n) => n - files.length);

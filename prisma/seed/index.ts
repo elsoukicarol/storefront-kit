@@ -17,6 +17,7 @@ import { seedContent } from "./content";
 import { seedOrders } from "./orders";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD, seedPeople } from "./people";
 import { createRandom } from "./random";
+import { seedTraffic } from "./traffic";
 
 const args = new Set(process.argv.slice(2));
 
@@ -72,6 +73,8 @@ async function main() {
       weights,
     });
     console.log(`✓ Orders: ${orders.orders} over 90 days, ${orders.reviews} reviews`);
+    const days = await seedTraffic(db, rnd);
+    console.log(`✓ Traffic: ${days} days of visitor counts`);
 
     console.log(
       `\nDone in ${((Date.now() - started) / 1000).toFixed(1)}s. Demo logins (password "${DEMO_PASSWORD}"):`,

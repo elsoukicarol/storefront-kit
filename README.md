@@ -107,6 +107,23 @@ Sign in as `owner@example.com` (password from [Demo data](#demo-data)) and open
 - **Reviews**: signed-in customers review products from the product page (marked "Verified
   purchase" when they bought it). Reviews wait for approval; staff publish, hide, reply or
   delete them, one at a time or in bulk. Product ratings update as reviews are published.
+- **Dashboard**: net sales, orders, average order, conversion rate and (for admins) gross
+  profit for the last 7, 30 or 90 days or 12 months, each compared with the period before;
+  a sales chart, best sellers, a to-do list (orders to fulfil, reviews to moderate, low
+  stock) and recent orders. Admins can download daily sales as CSV. New stores get a setup
+  checklist (brand, products, shipping, taxes, payments, a test order) that can be hidden.
+- **Content**: pages (rich text, SEO fields, publish/unpublish), home page banners (hero
+  slides with images and a promo strip, scheduled with start and end dates), and the
+  header and footer menus (two levels, reorder with buttons, link suggestions for pages,
+  collections and categories).
+- **Email templates**: edit the subject, preview text, heading and opening message of the
+  order confirmation, shipping, refund and abandoned-cart emails, with placeholders such as
+  `{{order}}` and `{{name}}`, a live preview and a "send me a test" button. Shipping and
+  refund emails can be turned off.
+- **Brand and theme** (Settings): store name, tagline, logos, colors (with a contrast
+  warning), fonts, corner roundness, announcement bar, contact details, social links, SEO
+  defaults and feature switches, with a live preview. Saving updates the store at once;
+  "Reset to defaults" goes back to `brand.config.ts`.
 - **Staff**: invite by email, change roles, deactivate. **Audit log** of every admin change.
 - **Search** in the header finds orders, customers and products.
 
@@ -119,12 +136,13 @@ Uploaded images are stored on disk in `.data/uploads` by default. For production
 `STORAGE_PROVIDER=s3` and the `S3_*` variables in `.env` (works with AWS S3, Cloudflare R2,
 MinIO and other S3-compatible storage).
 
-## Rebranding (preview)
+## Rebranding
 
 Edit [`brand.config.ts`](brand.config.ts) (name, logo, colors, fonts, radius, currency,
 contact, social, SEO, announcement bar, feature flags) and put assets in `public/brand/`.
-Values the owner saves in the admin settings are stored in the database and override this
-file.
+Store owners can change most of it in **Admin → Settings → Brand and theme**; what they
+save is stored in the database and overrides this file, one value at a time. The base
+currency stays a developer setting, because costs and reports are recorded in it.
 
 ## License
 

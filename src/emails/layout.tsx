@@ -129,3 +129,16 @@ export function EmailButton({
     </Section>
   );
 }
+
+/** The owner's editable message (sanitized HTML from markdown, see src/lib/email/templates.ts). */
+export function EmailRichText({ brand, html }: { brand: EmailBrand; html: string }) {
+  if (!html) return null;
+  return (
+    <Section>
+      <div
+        style={{ color: brand.colors.foreground, fontSize: 15, lineHeight: "24px" }}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    </Section>
+  );
+}

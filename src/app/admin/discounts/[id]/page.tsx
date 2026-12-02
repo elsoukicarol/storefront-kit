@@ -49,7 +49,7 @@ async function EditDiscount({ params }: PageProps<"/admin/discounts/[id]">) {
         }
         back={{ href: "/admin/discounts", label: "Discounts" }}
       />
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_18rem]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <DiscountEditor
           key={discount.updatedAt.toISOString()}
           currency={base}

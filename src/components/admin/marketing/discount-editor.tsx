@@ -166,7 +166,7 @@ export function DiscountEditor({
   return (
     <form
       id={formId}
-      className="grid gap-6"
+      className="grid grid-cols-1 gap-6"
       onSubmit={(e) => {
         e.preventDefault();
         save();
