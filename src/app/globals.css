@@ -104,3 +104,12 @@
     font-family: var(--font-heading);
   }
 }
+
+/* Rich-text editor (admin): placeholder for an empty document. */
+.tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--muted-foreground);
+}

@@ -22,6 +22,8 @@ export type CartActionResult = {
   guestLines: CartLine[] | null;
   /** Feedback for the action that was just performed, e.g. "Only 2 left". */
   message: string | null;
+  /** Whose cart this is (null for a guest), so the client can tell when the session changed. */
+  userId: string | null;
 };
 
 const inputSchema = z.object({
@@ -60,7 +62,7 @@ export async function cartAction(input: unknown): Promise<CartActionResult> {
   }
   if (user) await saveCartLines(user.id, saved, lines);
 
-  return { view, guestLines: user ? null : lines, message };
+  return { view, guestLines: user ? null : lines, message, userId: user?.id ?? null };
 }
 
 function feedback(

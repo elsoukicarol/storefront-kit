@@ -40,6 +40,8 @@ type CartContextValue = {
   refresh: () => void;
   /** Drop items that were just bought. Guests' carts are only in this browser, so the page does it. */
   removePurchased: (orderKey: string, variantIds: readonly string[]) => void;
+  /** Report who is signed in; the cart reloads (and merges a guest cart) when it changes. */
+  syncSession: (userId: string | null) => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -74,12 +76,30 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   // Serialize calls so responses can't arrive out of order and overwrite each other.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
+  // Who the loaded cart belongs to (from the server), and who the header says is
+  // signed in. When they differ the session changed: reload, which also merges a guest
+  // cart into the account. Kept here because <CartSessionSync> can remount (its
+  // Suspense boundary re-suspends) or report late, so it can't track changes itself.
+  const cartOwner = useRef<string | null | undefined>(undefined);
+  const sessionUser = useRef<string | null | undefined>(undefined);
+  // The last mismatch we reloaded for, so a stale header can't cause a reload loop.
+  const retriedFor = useRef<string | null>(null);
+
   const run = useCallback((op?: CartOp): Promise<CartActionResult | null> => {
     const next = queue.current.then(async () => {
       try {
         const result = await cartAction({ guestLines: readLocal(), op });
         writeLocal(result.guestLines);
         setView(result.view);
+        cartOwner.current = result.userId;
+        // The session changed while this call was in flight: load again for the new one.
+        const mismatch = `${sessionUser.current}|${result.userId}`;
+        if (sessionUser.current !== undefined && sessionUser.current !== result.userId) {
+          if (retriedFor.current !== mismatch) {
+            retriedFor.current = mismatch;
+            queueMicrotask(requestCartRefresh);
+          }
+        } else retriedFor.current = null;
         return result;
       } catch {
         toast.error("We couldn't update your cart. Please try again.");
@@ -144,6 +164,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(() => void run(), [run]);
 
+  const syncSession = useCallback(
+    (userId: string | null) => {
+      sessionUser.current = userId;
+      // undefined: the first load is still in flight and will check when it returns.
+      if (cartOwner.current !== undefined && cartOwner.current !== userId) void run();
+    },
+    [run],
+  );
+
   const removePurchased = useCallback(
     (orderKey: string, variantIds: readonly string[]) => {
       // Once per order and tab, so re-adding the same item later isn't undone on a revisit.
@@ -173,8 +202,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       remove,
       refresh,
       removePurchased,
+      syncSession,
     }),
-    [view, pending, isOpen, add, setQuantity, remove, refresh, removePurchased],
+    [view, pending, isOpen, add, setQuantity, remove, refresh, removePurchased, syncSession],
   );
 
   return <CartContext value={value}>{children}</CartContext>;
@@ -196,12 +226,9 @@ export function requestCartRefresh() {
  * sign-out) the cart reloads, which is also when a guest cart gets merged.
  */
 export function CartSessionSync({ userId }: { userId: string | null }) {
-  const previous = useRef(userId);
+  const { syncSession } = useCart();
   useEffect(() => {
-    if (previous.current !== userId) {
-      previous.current = userId;
-      requestCartRefresh();
-    }
-  }, [userId]);
+    syncSession(userId);
+  }, [syncSession, userId]);
   return null;
 }

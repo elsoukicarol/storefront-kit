@@ -67,6 +67,26 @@ To take real (test-mode) payments with Stripe:
 
 Orders are only marked paid by the webhook, never by the browser coming back.
 
+## Admin
+
+Sign in as `owner@example.com` (password from [Demo data](#demo-data)) and open
+[`/admin`](http://localhost:3000/admin). So far it covers:
+
+- **Products**: create, edit, duplicate, archive and delete products with a rich-text
+  description, images (drag and drop, reorder, alt text), options and variants (price,
+  compare-at price, cost, SKU, barcode, weight, starting stock, image), SEO fields and
+  scheduled publishing. The table has search, filters, sorting and bulk actions (publish,
+  unpublish, archive, change price, add to a collection, set stock, delete).
+- **Inventory**: stock per variant with low/out-of-stock filters, adjustments with a reason
+  (restock, damaged, count correction) and a full history per variant.
+- **CSV import/export**: one row per variant. Every file is checked first and imports are
+  all-or-nothing, with a downloadable error report.
+- **Staff**: invite by email, change roles, deactivate. **Audit log** of every admin change.
+
+Uploaded images are stored on disk in `.data/uploads` by default. For production, set
+`STORAGE_PROVIDER=s3` and the `S3_*` variables in `.env` (works with AWS S3, Cloudflare R2,
+MinIO and other S3-compatible storage).
+
 ## Rebranding (preview)
 
 Edit [`brand.config.ts`](brand.config.ts) (name, logo, colors, fonts, radius, currency,

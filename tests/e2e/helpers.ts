@@ -74,3 +74,50 @@ export async function createResetToken(email: string): Promise<string> {
   );
   return token;
 }
+
+/** A unique, short id for names and SKUs created by one test. */
+export function uniqueId(): string {
+  return `${Date.now().toString(36)}${randomBytes(2).toString("hex")}`;
+}
+
+/** A real 1×1 PNG, small enough to upload instantly. */
+export const TINY_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+/** A single-variant product that only this test touches. Returns ids. */
+export async function createTestProduct(opts: { title: string; stock: number; status?: string }) {
+  const id = `e2e_${uniqueId()}`;
+  const slug = `${opts.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${id.slice(-6)}`;
+  await withDb(async (db) => {
+    await db.query(
+      `INSERT INTO "Product" (id, title, slug, status, "priceMinCents", "priceMaxCents", "updatedAt")
+       VALUES ($1, $2, $3, $4, 1500, 1500, now())`,
+      [id, opts.title, slug, opts.status ?? "ACTIVE"],
+    );
+    await db.query(
+      `INSERT INTO "ProductVariant" (id, "productId", title, "priceCents", stock, "isDefault")
+       VALUES ($1, $2, 'Default', 1500, $3, true)`,
+      [`${id}_v`, id, opts.stock],
+    );
+  });
+  return { productId: id, variantId: `${id}_v`, slug };
+}
+
+/** Issue a staff invite directly (the real link is only in the email). */
+export async function createStaffInvite(
+  email: string,
+  role: "STAFF" | "ADMIN" | "OWNER" = "STAFF",
+) {
+  const token = randomBytes(32).toString("base64url");
+  const hash = createHash("sha256").update(token).digest("hex");
+  await withDb((db) =>
+    db.query(
+      `INSERT INTO "StaffInvite" (id, email, role, "tokenHash", "invitedById", "expiresAt")
+       VALUES ($1, $2, $3, $4, 'e2e', now() + interval '1 day')`,
+      [`inv_${uniqueId()}`, email, role, hash],
+    ),
+  );
+  return token;
+}

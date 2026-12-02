@@ -39,6 +39,20 @@ const envSchema = z.object({
   ALLOW_TEST_PAYMENTS: optional(z.enum(["true", "false"])),
   // Shared secret for /api/cron/* (Vercel Cron sends it as a Bearer token).
   CRON_SECRET: optional(z.string().min(16)),
+
+  // File storage for uploaded images: "local" (disk, served from /media) or "s3"
+  // (any S3-compatible bucket: AWS S3, Cloudflare R2, MinIO, Supabase Storage…).
+  STORAGE_PROVIDER: z.enum(["local", "s3"]).default("local"),
+  STORAGE_LOCAL_DIR: z.string().min(1).default(".data/uploads"),
+  S3_BUCKET: optional(z.string().min(1)),
+  S3_REGION: z.string().min(1).default("auto"),
+  S3_ENDPOINT: optional(z.url()),
+  S3_ACCESS_KEY_ID: optional(z.string().min(1)),
+  S3_SECRET_ACCESS_KEY: optional(z.string().min(1)),
+  // Public base URL objects are served from (bucket URL, CDN or custom domain).
+  S3_PUBLIC_URL: optional(z.url()),
+  // Set by Vercel on its servers.
+  VERCEL: optional(z.string()),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -68,6 +82,28 @@ const refinedSchema = envSchema.superRefine((e, ctx) => {
       path: ["PAYMENT_PROVIDER"],
       message:
         "The test payment provider lets anyone mark orders paid. Set STRIPE_SECRET_KEY, or ALLOW_TEST_PAYMENTS=true for a demo store.",
+    });
+  }
+  if (e.STORAGE_PROVIDER === "s3") {
+    for (const key of [
+      "S3_BUCKET",
+      "S3_ACCESS_KEY_ID",
+      "S3_SECRET_ACCESS_KEY",
+      "S3_PUBLIC_URL",
+    ] as const) {
+      if (!e[key])
+        ctx.addIssue({
+          code: "custom",
+          path: [key],
+          message: "Required when STORAGE_PROVIDER=s3.",
+        });
+    }
+  }
+  if (e.STORAGE_PROVIDER === "local" && e.NODE_ENV === "production" && e.VERCEL) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["STORAGE_PROVIDER"],
+      message: "Vercel's disk is temporary, so uploads would vanish. Use STORAGE_PROVIDER=s3.",
     });
   }
   if (!!e.AUTH_GOOGLE_ID !== !!e.AUTH_GOOGLE_SECRET) {
