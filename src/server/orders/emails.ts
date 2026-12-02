@@ -5,6 +5,9 @@ import { formatMoney } from "@/lib/money/money";
 import { addressLines, formatOrderNumber, PAYMENT_METHOD_LABEL } from "@/lib/orders/format";
 import { NewOrderAlert, newOrderAlertSubject } from "@/emails/new-order-alert";
 import { OrderConfirmation, orderConfirmationSubject } from "@/emails/order-confirmation";
+import { OrderRefunded, orderRefundedSubject } from "@/emails/order-refunded";
+import { OrderShipped, orderShippedSubject } from "@/emails/order-shipped";
+import { PaymentRequest, paymentRequestSubject } from "@/emails/payment-request";
 import type { OrderEmailData } from "@/emails/order-summary";
 import { db } from "@/server/db";
 import { env } from "@/server/env";
@@ -134,5 +137,102 @@ export async function sendNewOrderEmails(orderId: string): Promise<void> {
     }
   } catch (error) {
     console.error(`[orders] failed to send emails for order ${orderId}`, error);
+  }
+}
+
+async function logEmail(orderId: string, sent: boolean, what: string, to: string) {
+  await db.orderEvent.create({
+    data: {
+      orderId,
+      type: sent ? "EMAIL_SENT" : "EMAIL_FAILED",
+      message: sent
+        ? `${what} sent to ${to}.`
+        : `Couldn't send the ${what.toLowerCase()} to ${to}.`,
+    },
+  });
+}
+
+/** "Your order is on its way", with the tracking link. Never throws. */
+export async function sendShippedEmail(orderId: string, shipmentId: string): Promise<void> {
+  try {
+    const [loaded, shipment] = await Promise.all([
+      loadOrderEmail(orderId),
+      db.shipment.findUnique({ where: { id: shipmentId } }),
+    ]);
+    if (!loaded || !shipment) return;
+    const { order, data } = loaded;
+    const sent = await sendEmail({
+      to: order.email,
+      subject: orderShippedSubject(data),
+      react: OrderShipped({
+        brand: await getEmailBrand(),
+        order: data,
+        shipment: {
+          carrier: shipment.carrier,
+          trackingNumber: shipment.trackingNumber,
+          trackingUrl: shipment.trackingUrl,
+        },
+        name: order.customer?.name ?? null,
+      }),
+    });
+    await logEmail(orderId, sent, "Shipping confirmation", order.email);
+  } catch (error) {
+    console.error(`[orders] failed to send the shipping email for order ${orderId}`, error);
+  }
+}
+
+/** Tells the customer about a refund. Never throws. */
+export async function sendRefundEmail(orderId: string, refundId: string): Promise<void> {
+  try {
+    const [loaded, refund] = await Promise.all([
+      loadOrderEmail(orderId),
+      db.refund.findUnique({ where: { id: refundId } }),
+    ]);
+    if (!loaded || !refund) return;
+    const { order, data, brand } = loaded;
+    const sent = await sendEmail({
+      to: order.email,
+      subject: orderRefundedSubject(data),
+      react: OrderRefunded({
+        brand: await getEmailBrand(),
+        order: data,
+        amount: formatMoney(refund.amountCents, order.currency, brand.currency.locale),
+        full: order.refundedCents >= order.totalCents,
+        reason: refund.reason,
+        online: !!refund.stripeRefundId,
+      }),
+    });
+    await logEmail(orderId, sent, "Refund email", order.email);
+  } catch (error) {
+    console.error(`[orders] failed to send the refund email for order ${orderId}`, error);
+  }
+}
+
+/** The payment link for a manual order. Returns whether it was sent. */
+export async function sendPaymentRequestEmail(orderId: string, expiresAt: Date): Promise<boolean> {
+  try {
+    const loaded = await loadOrderEmail(orderId);
+    if (!loaded?.order.paymentLinkUrl) return false;
+    const { order, data, brand } = loaded;
+    const emailBrand = await getEmailBrand();
+    const sent = await sendEmail({
+      to: order.email,
+      subject: paymentRequestSubject(emailBrand, data),
+      react: PaymentRequest({
+        brand: emailBrand,
+        order: data,
+        payUrl: new URL(`/order/${order.accessToken}/pay`, env().NEXT_PUBLIC_SITE_URL).toString(),
+        expires: new Intl.DateTimeFormat(brand.currency.locale, {
+          dateStyle: "medium",
+          timeStyle: "short",
+        }).format(expiresAt),
+        name: order.customer?.name ?? null,
+      }),
+    });
+    await logEmail(orderId, sent, "Payment link", order.email);
+    return sent;
+  } catch (error) {
+    console.error(`[orders] failed to send the payment link for order ${orderId}`, error);
+    return false;
   }
 }

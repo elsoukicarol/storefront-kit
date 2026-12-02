@@ -99,6 +99,24 @@ export function createStripeProvider(secretKey: string): PaymentProvider & {
       return "expired";
     },
 
+    async refund({ paymentIntentId, amountCents, refundId, orderId }) {
+      const refund = await stripe.refunds.create(
+        {
+          payment_intent: paymentIntentId,
+          amount: amountCents,
+          metadata: { orderId, refundId },
+        },
+        { idempotencyKey: `refund-${refundId}` },
+      );
+      const status =
+        refund.status === "succeeded"
+          ? "succeeded"
+          : refund.status === "failed" || refund.status === "canceled"
+            ? "failed"
+            : "pending";
+      return { id: refund.id, status };
+    },
+
     parseWebhook(rawBody, signature, secret) {
       let event: Stripe.Event;
       try {

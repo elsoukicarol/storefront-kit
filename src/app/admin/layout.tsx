@@ -82,7 +82,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           <Suspense fallback={null}>
             <MobileNav />
           </Suspense>
-          <form action="/admin/products" role="search" className="relative w-full max-w-sm">
+          <form action="/admin/search" role="search" className="relative w-full max-w-sm">
             <SearchIcon
               className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
@@ -90,8 +90,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             <Input
               name="q"
               type="search"
-              placeholder="Search products or SKUs"
-              aria-label="Search products"
+              placeholder="Search orders, customers, products"
+              aria-label="Search the admin"
               className="h-9 pl-8"
             />
           </form>

@@ -7,7 +7,18 @@ import type { Permission } from "@/lib/permissions/permissions";
 export type AdminNavItem = {
   href: string;
   label: string;
-  icon: "dashboard" | "products" | "inventory" | "import" | "staff" | "audit" | "settings";
+  icon:
+    | "dashboard"
+    | "orders"
+    | "drafts"
+    | "customers"
+    | "newsletter"
+    | "products"
+    | "inventory"
+    | "import"
+    | "staff"
+    | "audit"
+    | "settings";
   permission: Permission;
 };
 
@@ -15,6 +26,30 @@ export const ADMIN_NAV: { title?: string; items: AdminNavItem[] }[] = [
   {
     items: [
       { href: "/admin", label: "Dashboard", icon: "dashboard", permission: "dashboard.view" },
+    ],
+  },
+  {
+    title: "Sales",
+    items: [
+      { href: "/admin/orders", label: "Orders", icon: "orders", permission: "orders.read" },
+      {
+        href: "/admin/orders/drafts",
+        label: "Draft orders",
+        icon: "drafts",
+        permission: "orders.create",
+      },
+      {
+        href: "/admin/customers",
+        label: "Customers",
+        icon: "customers",
+        permission: "customers.read",
+      },
+      {
+        href: "/admin/customers/subscribers",
+        label: "Subscribers",
+        icon: "newsletter",
+        permission: "customers.read",
+      },
     ],
   },
   {

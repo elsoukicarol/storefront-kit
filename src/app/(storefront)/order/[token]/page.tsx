@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { AccountSkeleton } from "@/components/storefront/account/account-page";
 import { OrderStatusBadge } from "@/components/storefront/account/order-status-badge";
 import { OrderDetails } from "@/components/storefront/order/order-details";
+import { OrderTracking } from "@/components/storefront/order/tracking";
 import {
   ClearPurchasedItems,
   PaymentPoller,
@@ -36,24 +37,36 @@ async function OrderView({ params, searchParams }: PageProps<"/order/[token]">) 
   const [brand, prefix] = await Promise.all([getBrand(), getOrderNumberPrefix()]);
   const number = formatOrderNumber(order.number, prefix);
   const cancelled = order.status === "CANCELLED";
+  const fromCheckout = query.from === "checkout";
+  // A payment link from the store (manual order) that hasn't been used yet.
+  const payable =
+    !cancelled &&
+    !fromCheckout &&
+    order.source === "ADMIN" &&
+    order.status === "PENDING" &&
+    order.paymentStatus === "UNPAID" &&
+    !!order.paymentLinkUrl &&
+    !!order.reservationExpiresAt &&
+    order.reservationExpiresAt > new Date();
   const confirming =
-    !cancelled && order.paymentStatus === "UNPAID" && order.paymentProvider !== null;
+    !cancelled && !payable && order.paymentStatus === "UNPAID" && order.paymentProvider !== null;
   const awaitingOffline =
     order.paymentStatus === "AWAITING" &&
     (order.paymentMethod === "BANK_TRANSFER" || order.paymentMethod === "CASH_ON_DELIVERY");
   const instructions = awaitingOffline
     ? await getPaymentInstructions(order.paymentMethod as "BANK_TRANSFER" | "CASH_ON_DELIVERY")
     : null;
-  const fromCheckout = query.from === "checkout";
 
   const heading = cancelled
     ? "This order was cancelled"
-    : confirming
-      ? "Confirming your payment…"
-      : fromCheckout
-        ? "Thank you for your order!"
-        : `Order ${number}`;
-  const Icon = cancelled ? CircleAlertIcon : confirming ? ClockIcon : CircleCheckIcon;
+    : payable
+      ? "Your order is ready to pay"
+      : confirming
+        ? "Confirming your payment…"
+        : fromCheckout
+          ? "Thank you for your order!"
+          : `Order ${number}`;
+  const Icon = cancelled ? CircleAlertIcon : confirming || payable ? ClockIcon : CircleCheckIcon;
 
   return (
     <article className="space-y-10">
@@ -82,7 +95,16 @@ async function OrderView({ params, searchParams }: PageProps<"/order/[token]">) 
         </div>
 
         <div aria-live="polite" className="space-y-2">
-          {confirming ? (
+          {payable ? (
+            <div className="space-y-3">
+              <p className="text-muted-foreground">
+                {brand.name} put this order together for you. Pay securely online to confirm it.
+              </p>
+              <Button asChild size="lg">
+                <a href={`/order/${token}/pay`}>Pay now</a>
+              </Button>
+            </div>
+          ) : confirming ? (
             <>
               <p className="text-muted-foreground">
                 We&apos;re waiting for the payment provider to confirm your payment. This usually
@@ -121,6 +143,8 @@ async function OrderView({ params, searchParams }: PageProps<"/order/[token]">) 
           </section>
         )}
       </header>
+
+      <OrderTracking shipments={order.shipments} locale={brand.currency.locale} />
 
       <OrderDetails order={toOrderDetails(order)} locale={brand.currency.locale} />
 

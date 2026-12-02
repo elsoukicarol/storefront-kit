@@ -336,9 +336,60 @@ backorder) RETURNING stock` (rows locked in a fixed order so concurrent checkout
   `sessionVersion`, which signs them out everywhere.
 - **Status colors use brand tokens** (primary, accent, destructive, muted), not fixed
   greens or ambers, so the admin follows every rebrand (`npm run check:brand`).
-- **Not yet in the admin**: categories and collections editing, orders, customers,
-  analytics, marketing and settings (Phases 5b–5c). Product deletion is permanent; orders
-  keep their snapshots.
+- **Product deletion is permanent**; orders keep their snapshots.
+
+## Admin: orders, customers, settings (Phase 5b)
+
+- **One place decides what an order can do next.** `availableActions()`
+  (`src/lib/orders/workflow.ts`) maps status and payment to the allowed steps. The order
+  page shows only those buttons, and every service locks the order row
+  (`SELECT … FOR UPDATE`) and checks again (`lockOrder`), so two people clicking at once,
+  or a webhook arriving meanwhile, can't act on a stale page. Online payments are only
+  marked paid by the webhook; offline ones (cash on delivery, bank transfer, manual) by
+  staff. Cash on delivery may ship before it's paid.
+- **Refunds** (`src/server/admin/orders/refunds.ts`) run in three steps: record a PENDING
+  refund while the order is locked (pending refunds count as refunded, so concurrent
+  refunds can't exceed what was paid); call the provider outside the transaction, with
+  the refund id as the idempotency key; then apply the result. The order's `refundedCents`
+  is the larger of its current value and the sum of succeeded refunds, so the
+  `charge.refunded` webhook never counts a refund twice. The webhook only records money
+  refunded outside the store (Stripe dashboard), and never restocks. Refunds of offline
+  payments are recorded only: staff return the money themselves.
+- **Suggested refund amounts** split each line's paid total (after discounts, with tax)
+  across its units, so refunding unit by unit adds up to the line exactly
+  (`src/lib/orders/refunds.ts`). Staff can still type any amount.
+- **Restocking never exceeds what the order took.** `returnToStock`
+  (`src/server/orders/stock.ts`) works from the order's inventory movements (taken minus
+  already returned). Cancelling after a restocking refund, or refunding a cancelled order,
+  can't inflate stock. Checkout expiry and cancellation use the same helper.
+- **Cancelling** closes an open checkout session first; if the customer just paid, the
+  cancel is refused. When asked to, it refunds the payment before cancelling, so a
+  provider failure never leaves a cancelled order with the money kept by mistake.
+- **Manual orders** are priced by the checkout engine (`computeQuote`) in the base
+  currency. A custom shipping price or "no shipping" becomes a one-rate zone, and a manual
+  discount a one-off automatic discount, so tax on them matches checkout. Drafts hold no
+  stock. Sending a payment link takes the stock and creates a 24-hour provider checkout
+  session. The email links to `/order/<token>/pay`, which redirects to the session while
+  it's open and to the order page afterwards. Unpaid links expire through the normal
+  reservation cleanup. Recording a payment places the order as paid (`MANUAL`).
+- **Emails**: shipping confirmation (with tracking link), refund, and payment request
+  join the order emails. All are sent in `after()` and logged on the timeline.
+  Carrier tracking links are built for common carriers, or pasted by staff.
+- **PDFs** (`@react-pdf/renderer`) use the standard PDF fonts: Latin scripts and common
+  currency symbols. Other scripts need `Font.register` in
+  `src/server/admin/orders/documents.tsx`.
+- **Customers**: list stats (orders, spent net of refunds in the base currency, last
+  order) come from one SQL aggregate that ignores drafts and checkouts abandoned before
+  payment. Disabling an account bumps `sessionVersion` (signs them out) and blocks sign-in;
+  their orders stay. Exports respect consent. The marketing list only has active customers
+  who agreed to marketing. The full export states everyone's consent, and each export is
+  written to the audit log.
+- **Settings**: a place can be in only one shipping zone, and only one tax rate covers a
+  given country or state. Shipping prices and payment limits are in the base currency. At
+  least one payment method must stay on. "Check connection" asks Stripe for the account
+  behind the key, and reports test/live mode and whether the webhook secret is set.
+- **Not yet in the admin**: categories and collections editing, analytics, marketing,
+  content and theme settings (Phase 5c).
 
 ## Versions (pinned at scaffold time)
 
@@ -353,4 +404,5 @@ backorder) RETURNING stock` (rows locked in a fixed order so concurrent checkout
 | stripe     | 23.2     | Stripe API version 2026-11-18 (pinned by the SDK)                                                                           |
 | sharp      | 0.35     | Image resizing / WebP for uploads                                                                                           |
 | Tiptap     | 3.35     | Rich-text product descriptions                                                                                              |
+| react-pdf  | 4.9      | Invoices and packing slips                                                                                                  |
 | Auth.js    | 5.0 beta | the App Router line of `next-auth` (5.0.0-beta.32, pinned)                                                                  |

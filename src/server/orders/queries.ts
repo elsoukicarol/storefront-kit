@@ -98,6 +98,19 @@ export async function getOrderByToken(token: string) {
       paymentProvider: true,
       placedAt: true,
       createdAt: true,
+      source: true,
+      paymentLinkUrl: true,
+      reservationExpiresAt: true,
+      shipments: {
+        orderBy: { shippedAt: "asc" },
+        select: {
+          id: true,
+          carrier: true,
+          trackingNumber: true,
+          trackingUrl: true,
+          shippedAt: true,
+        },
+      },
     },
   });
   if (!order || order.status === "DRAFT") return null;
