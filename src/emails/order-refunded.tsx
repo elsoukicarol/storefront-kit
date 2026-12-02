@@ -1,37 +1,38 @@
-import { EmailButton, EmailHeading, EmailLayout, EmailMuted, EmailText } from "./layout";
+import type { RenderedEmailCopy } from "@/lib/email/templates";
+
+import {
+  EmailButton,
+  EmailHeading,
+  EmailLayout,
+  EmailMuted,
+  EmailRichText,
+  EmailText,
+} from "./layout";
 import type { OrderEmailData } from "./order-summary";
 import type { EmailBrand } from "./theme";
 
-export function orderRefundedSubject(order: Pick<OrderEmailData, "number">) {
-  return `Refund for order ${order.number}`;
+/** The sentence for {{refund_timing}}. */
+export function refundTiming(online: boolean): string {
+  return online
+    ? "The money goes back to the payment method you used. Depending on your bank it can take 5–10 business days to show up."
+    : "We'll return the money the same way you paid.";
 }
 
 export function OrderRefunded({
   brand,
   order,
-  amount,
-  full,
   reason,
-  online,
+  copy,
 }: {
   brand: EmailBrand;
   order: Pick<OrderEmailData, "number" | "url">;
-  /** Formatted, e.g. "$12.50". */
-  amount: string;
-  full: boolean;
   reason: string | null;
-  /** Refunded to the card / wallet used (vs. returned another way). */
-  online: boolean;
+  copy: RenderedEmailCopy;
 }) {
   return (
-    <EmailLayout brand={brand} preview={`We've refunded ${amount} for order ${order.number}.`}>
-      <EmailHeading brand={brand}>{`We've refunded ${amount}`}</EmailHeading>
-      <EmailText brand={brand}>
-        {full ? "Order" : "Part of order"} <strong>{order.number}</strong> has been refunded.{" "}
-        {online
-          ? "The money goes back to the payment method you used. Depending on your bank it can take 5–10 business days to show up."
-          : "We'll return the money the same way you paid."}
-      </EmailText>
+    <EmailLayout brand={brand} preview={copy.preheader}>
+      <EmailHeading brand={brand}>{copy.heading}</EmailHeading>
+      <EmailRichText brand={brand} html={copy.bodyHtml} />
       {reason ? <EmailText brand={brand}>Note from us: {reason}</EmailText> : null}
       <EmailButton brand={brand} href={order.url}>
         View your order

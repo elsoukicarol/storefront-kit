@@ -21,7 +21,11 @@ export type AdminNavItem = {
     | "settings"
     | "discounts"
     | "abandoned"
-    | "reviews";
+    | "reviews"
+    | "pages"
+    | "banners"
+    | "navigation"
+    | "emails";
   permission: Permission;
 };
 
@@ -93,6 +97,30 @@ export const ADMIN_NAV: { title?: string; items: AdminNavItem[] }[] = [
         label: "Abandoned checkouts",
         icon: "abandoned",
         permission: "marketing.manage",
+      },
+    ],
+  },
+  {
+    title: "Content",
+    items: [
+      { href: "/admin/content/pages", label: "Pages", icon: "pages", permission: "content.manage" },
+      {
+        href: "/admin/content/banners",
+        label: "Banners",
+        icon: "banners",
+        permission: "content.manage",
+      },
+      {
+        href: "/admin/content/navigation",
+        label: "Navigation",
+        icon: "navigation",
+        permission: "content.manage",
+      },
+      {
+        href: "/admin/content/emails",
+        label: "Email templates",
+        icon: "emails",
+        permission: "content.manage",
       },
     ],
   },

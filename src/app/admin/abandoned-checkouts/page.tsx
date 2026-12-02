@@ -60,7 +60,7 @@ async function Abandoned({ searchParams }: PageProps<"/admin/abandoned-checkouts
   ];
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <section aria-label="Last 30 days">
         <h2 className="mb-2 text-sm font-medium text-muted-foreground">Last 30 days</h2>
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

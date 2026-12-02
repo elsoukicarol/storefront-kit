@@ -111,7 +111,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           {children}
         </main>
       </div>
-      <Toaster position="bottom-right" />
+      {/* Top: the sticky save bars sit at the bottom, and a toast must never cover them. */}
+      <Toaster position="top-center" />
     </div>
   );
 }

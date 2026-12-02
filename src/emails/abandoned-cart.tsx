@@ -1,36 +1,29 @@
 import { Section, Text } from "react-email";
 
-import { EmailButton, EmailHeading, EmailLayout, EmailMuted, EmailText } from "./layout";
+import type { RenderedEmailCopy } from "@/lib/email/templates";
+
+import { EmailButton, EmailHeading, EmailLayout, EmailMuted, EmailRichText } from "./layout";
 import { OrderItems, type OrderEmailData } from "./order-summary";
 import type { EmailBrand } from "./theme";
 
-export function abandonedCartSubject(brand: EmailBrand) {
-  return `You left something in your ${brand.name} cart`;
-}
-
 export function AbandonedCart({
   brand,
-  name,
   url,
   items,
   subtotal,
+  copy,
 }: {
   brand: EmailBrand;
-  name: string | null;
+  copy: RenderedEmailCopy;
   /** Restores the cart and opens checkout. */
   url: string;
   items: OrderEmailData["items"];
   subtotal: string;
 }) {
   return (
-    <EmailLayout brand={brand} preview="Your cart is saved. Pick up where you left off.">
-      <EmailHeading
-        brand={brand}
-      >{`Still thinking it over${name ? `, ${name}` : ""}?`}</EmailHeading>
-      <EmailText brand={brand}>
-        You started a checkout at {brand.name} but didn&apos;t finish. We saved your cart, so you
-        can pick up right where you left off.
-      </EmailText>
+    <EmailLayout brand={brand} preview={copy.preheader}>
+      <EmailHeading brand={brand}>{copy.heading}</EmailHeading>
+      <EmailRichText brand={brand} html={copy.bodyHtml} />
       {/* OrderItems only reads `items`. */}
       <OrderItems brand={brand} order={{ items } as OrderEmailData} />
       <Section style={{ margin: "0 0 16px" }}>

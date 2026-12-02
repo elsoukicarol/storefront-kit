@@ -424,6 +424,49 @@ backorder) RETURNING stock` (rows locked in a fixed order so concurrent checkout
   tag and the catalog tag are invalidated. Text is plain (shown as text, never HTML).
   Submissions are rate-limited per account.
 
+## Admin: dashboard, content, brand, email templates (Phase 5c, part 2)
+
+- **Sales numbers** (`src/server/admin/analytics.ts`). A sale is an order that was paid
+  (`PAID`, `PARTIALLY_REFUNDED` or `REFUNDED`, never a draft); unpaid offline orders
+  count once the money is marked received. Orders are dated by `placedAt` (falling back
+  to `createdAt`). Everything is in the base currency, using each order's stored
+  exchange rate. Net sales = what customers paid (tax and shipping included) minus
+  refunds; average order = gross / orders. Gross profit is sales before tax, net of
+  refunded units, minus `unitCostCents`, **only for items with a known cost**; the tile
+  says when that isn't all sales. Profit and the CSV export are admin-only.
+- **Days are UTC calendar days** (`src/lib/analytics/range.ts`), so totals don't change
+  with the viewer's time zone. "Last 30 days" includes today; it is compared with the 30
+  days before. "Last 12 months" is this month and the 11 before it.
+- **Visitors** (for the conversion rate) are counted without storing anything
+  personal. The storefront posts to `/api/visit` once a day per browser (skipped when Do Not
+  Track or Global Privacy Control is on), and the server adds 1 to that day's
+  `DailyTraffic.visitors`. A `visited` cookie holding the date stops repeat counts;
+  common bots are skipped. Nothing about the visitor is stored. It is an estimate, not
+  an audit-grade number: anyone can post to the endpoint.
+- **Onboarding** steps are derived from data (a brand override exists, an active
+  product, a shipping rate, a tax rate, a way to pay, a non-draft order), so they can't
+  get out of sync. Hiding the checklist stores `onboardingDismissedAt`.
+- **Content**: pages store sanitized HTML plus Tiptap JSON (same pipeline as product
+  descriptions). Banners are `hero` (slides) or `promo` (the first live one shows on the
+  home page); "live" follows the same rules as `getActiveBanners`. Menus are saved whole
+  (delete and re-insert in one transaction), two levels deep; links must be a site path,
+  an http(s) URL, `mailto:` or `tel:`. Every content change calls
+  `updateTag("content")` (and `page:<slug>` for pages).
+- **Brand settings** store only what differs from `brand.config.ts`
+  (`src/lib/brand/overrides.ts`), so values the owner never touched keep following the
+  developer's file. Before saving, the result is run through `resolveBrand`; nothing is
+  stored that it would reject. The live preview is the real theme: the editor applies
+  `brandToCssVariables(draft)` to the preview element, and because the Tailwind tokens
+  are `@theme inline`, every `bg-primary`/`font-heading` inside it follows the draft.
+- **Email templates** (`src/lib/email/templates.ts`). The owner edits the words; the
+  layout, order tables, tracking and buttons stay in the React Email components. The
+  message is markdown, rendered and sanitized like page content. Placeholders are checked
+  per email (an unknown `{{x}}` can't be saved). Values are escaped before rendering, so
+  a customer named `**Bob**` can't add formatting or HTML. Without a saved row, the
+  defaults in code are used. Order confirmations and cart reminders can't be turned off
+  here (cart reminders have their own switch).
+- Admin toasts appear at the top: the sticky save bars sit at the bottom.
+
 ## Versions (pinned at scaffold time)
 
 | Package    | Version  | Note                                                                                                                        |

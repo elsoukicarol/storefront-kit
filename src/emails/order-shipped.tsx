@@ -1,6 +1,8 @@
 import { Section, Text } from "react-email";
 
-import { EmailButton, EmailHeading, EmailLayout, EmailMuted, EmailText } from "./layout";
+import type { RenderedEmailCopy } from "@/lib/email/templates";
+
+import { EmailButton, EmailHeading, EmailLayout, EmailMuted, EmailRichText } from "./layout";
 import { AddressBlock, OrderItems, type OrderEmailData } from "./order-summary";
 import type { EmailBrand } from "./theme";
 
@@ -10,32 +12,21 @@ export type ShipmentEmailData = {
   trackingUrl: string | null;
 };
 
-export function orderShippedSubject(order: Pick<OrderEmailData, "number">) {
-  return `Your order ${order.number} is on its way`;
-}
-
 export function OrderShipped({
   brand,
   order,
   shipment,
-  name,
+  copy,
 }: {
   brand: EmailBrand;
   order: OrderEmailData;
   shipment: ShipmentEmailData;
-  name: string | null;
+  copy: RenderedEmailCopy;
 }) {
   return (
-    <EmailLayout
-      brand={brand}
-      preview={`Order ${order.number} has shipped with ${shipment.carrier}.`}
-    >
-      <EmailHeading
-        brand={brand}
-      >{`Good news${name ? `, ${name}` : ""}: it's on its way!`}</EmailHeading>
-      <EmailText brand={brand}>
-        Order <strong>{order.number}</strong> has shipped with {shipment.carrier}.
-      </EmailText>
+    <EmailLayout brand={brand} preview={copy.preheader}>
+      <EmailHeading brand={brand}>{copy.heading}</EmailHeading>
+      <EmailRichText brand={brand} html={copy.bodyHtml} />
       <Section
         style={{
           backgroundColor: brand.colors.surface,

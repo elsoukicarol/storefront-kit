@@ -2,6 +2,7 @@ import { CartProvider } from "@/components/storefront/cart/cart-provider";
 import { AnnouncementBar } from "@/components/storefront/announcement-bar";
 import { Footer } from "@/components/storefront/footer";
 import { Header } from "@/components/storefront/header";
+import { VisitBeacon } from "@/components/storefront/visit-beacon";
 import { Toaster } from "@/components/ui/sonner";
 import { getBrand } from "@/server/settings/brand";
 
@@ -22,6 +23,7 @@ export default async function StorefrontLayout({ children }: LayoutProps<"/">) {
       </main>
       <Footer brand={brand} />
       <Toaster position="bottom-center" />
+      <VisitBeacon />
     </CartProvider>
   );
 }

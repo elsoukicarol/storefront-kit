@@ -80,10 +80,12 @@ test.describe("catalog", () => {
 
   test("currency switcher converts prices", async ({ page }) => {
     await page.goto("/products/stoneware-mug");
-    await expect(page.getByText("$24.00")).toBeVisible();
+    // The product's own price (related products below can cost the same).
+    const price = page.getByRole("main").getByTestId("price-amount").first();
+    await expect(price).toHaveText("$24.00");
     await page.getByRole("combobox", { name: "Currency" }).click();
     await page.getByRole("option", { name: "EUR" }).click();
-    await expect(page.getByText("€22.99")).toBeVisible();
+    await expect(price).toHaveText("€22.99");
     await page.context().clearCookies();
   });
 

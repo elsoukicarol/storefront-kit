@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 
 import { issuesByPath } from "@/lib/products/editor";
@@ -11,6 +11,8 @@ import {
   taxRateSchema,
 } from "@/lib/settings/commerce";
 import { UserFacingError, withPermission, type ActionResult } from "@/server/admin/action";
+import { resetBrandSettings, saveBrandSettings } from "@/server/admin/settings/brand";
+import { BRAND_CACHE_TAG } from "@/server/settings/brand";
 import {
   checkStripe,
   deleteShippingRate,
@@ -99,4 +101,20 @@ export async function savePaymentSettingAction(input: unknown): Promise<ActionRe
 
 export async function checkStripeAction(): Promise<ActionResult<StripeStatus>> {
   return withPermission("settings.payments", () => checkStripe());
+}
+
+export async function saveBrandSettingsAction(input: unknown): Promise<ActionResult> {
+  return withPermission("settings.manage", async (user) => {
+    await saveBrandSettings(input, user);
+    updateTag(BRAND_CACHE_TAG);
+    refresh();
+  });
+}
+
+export async function resetBrandSettingsAction(): Promise<ActionResult> {
+  return withPermission("settings.manage", async (user) => {
+    await resetBrandSettings(user);
+    updateTag(BRAND_CACHE_TAG);
+    refresh();
+  });
 }

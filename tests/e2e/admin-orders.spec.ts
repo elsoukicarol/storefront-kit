@@ -296,7 +296,8 @@ test.describe("admin orders", () => {
     await page.goto("/admin/orders");
     await visible(page.getByRole("link", { name: /^To fulfil/ })).click();
     await expect(page).toHaveURL(/status=open/);
-    const first = visible(page.getByRole("row").nth(1));
+    // The oldest order on the page: seeded, so no parallel test deletes it mid-search.
+    const first = visible(page.getByRole("row")).last();
     await expect(
       first
         .getByText(/Paid|Processing/)

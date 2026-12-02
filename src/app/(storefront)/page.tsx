@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { Hero } from "@/components/storefront/home/hero";
+import { PromoBanner } from "@/components/storefront/home/promo-banner";
 import { NewsletterForm } from "@/components/storefront/newsletter-form";
 import { ProductGrid, ProductGridSkeleton } from "@/components/storefront/product-card";
 import { SectionHeading } from "@/components/storefront/section-heading";
@@ -29,9 +30,10 @@ async function PricedGrid({
 }
 
 export default async function HomePage() {
-  const [brand, banners, collections, bestSellers, categories] = await Promise.all([
+  const [brand, banners, [promo], collections, bestSellers, categories] = await Promise.all([
     getBrand(),
     getActiveBanners("hero"),
+    getActiveBanners("promo"),
     getHomeCollections(4),
     getBestSellers(8),
     getCategoryTree(),
@@ -67,6 +69,8 @@ export default async function HomePage() {
             </Suspense>
           </section>
         ))}
+
+      {promo && <PromoBanner banner={promo} />}
 
       {categories.length > 0 && (
         <section

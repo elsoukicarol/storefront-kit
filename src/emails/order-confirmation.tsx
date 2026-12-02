@@ -1,31 +1,24 @@
 import { Section, Text } from "react-email";
 
-import { EmailButton, EmailHeading, EmailLayout, EmailMuted, EmailText } from "./layout";
+import type { RenderedEmailCopy } from "@/lib/email/templates";
+
+import { EmailButton, EmailHeading, EmailLayout, EmailMuted, EmailRichText } from "./layout";
 import { AddressBlock, OrderItems, OrderTotals, type OrderEmailData } from "./order-summary";
 import type { EmailBrand } from "./theme";
-
-export function orderConfirmationSubject(brand: EmailBrand, order: OrderEmailData) {
-  return `Order ${order.number} confirmed – thank you for shopping with ${brand.name}`;
-}
 
 export function OrderConfirmation({
   brand,
   order,
-  name,
+  copy,
 }: {
   brand: EmailBrand;
   order: OrderEmailData;
-  name: string | null;
+  copy: RenderedEmailCopy;
 }) {
   return (
-    <EmailLayout brand={brand} preview={`We've received your order ${order.number}.`}>
-      <EmailHeading
-        brand={brand}
-      >{`Thanks for your order${name ? `, ${name}` : ""}!`}</EmailHeading>
-      <EmailText brand={brand}>
-        We&apos;ve received order <strong>{order.number}</strong> and we&apos;re getting it ready.
-        We&apos;ll email you again when it ships.
-      </EmailText>
+    <EmailLayout brand={brand} preview={copy.preheader}>
+      <EmailHeading brand={brand}>{copy.heading}</EmailHeading>
+      <EmailRichText brand={brand} html={copy.bodyHtml} />
 
       {order.paymentInstructions ? (
         <Section

@@ -4,14 +4,15 @@ import { orderAddressSchema } from "@/lib/account/schemas";
 import { formatMoney } from "@/lib/money/money";
 import { addressLines, formatOrderNumber, PAYMENT_METHOD_LABEL } from "@/lib/orders/format";
 import { NewOrderAlert, newOrderAlertSubject } from "@/emails/new-order-alert";
-import { OrderConfirmation, orderConfirmationSubject } from "@/emails/order-confirmation";
-import { OrderRefunded, orderRefundedSubject } from "@/emails/order-refunded";
-import { OrderShipped, orderShippedSubject } from "@/emails/order-shipped";
+import { OrderConfirmation } from "@/emails/order-confirmation";
+import { OrderRefunded, refundTiming } from "@/emails/order-refunded";
+import { OrderShipped } from "@/emails/order-shipped";
 import { PaymentRequest, paymentRequestSubject } from "@/emails/payment-request";
 import type { OrderEmailData } from "@/emails/order-summary";
 import { db } from "@/server/db";
 import { env } from "@/server/env";
 import { getEmailBrand, sendEmail } from "@/server/email/send";
+import { emailCopyFor } from "@/server/email/templates";
 import { getBrand } from "@/server/settings/brand";
 
 async function loadOrderEmail(orderId: string) {
@@ -103,15 +104,18 @@ export async function sendNewOrderEmails(orderId: string): Promise<void> {
     if (!loaded) return;
     const { order, data, settings, brand } = loaded;
     const emailBrand = await getEmailBrand();
+    // Order confirmations can't be turned off.
+    const copy = (await emailCopyFor("ORDER_CONFIRMATION", {
+      store: brand.name,
+      name: order.customer?.name || "there",
+      order: data.number,
+      total: data.total,
+    }))!;
 
     const sent = await sendEmail({
       to: order.email,
-      subject: orderConfirmationSubject(emailBrand, data),
-      react: OrderConfirmation({
-        brand: emailBrand,
-        order: data,
-        name: order.customer?.name ?? null,
-      }),
+      subject: copy.subject,
+      react: OrderConfirmation({ brand: emailBrand, order: data, copy }),
     });
     await db.orderEvent.create({
       data: {
@@ -160,11 +164,20 @@ export async function sendShippedEmail(orderId: string, shipmentId: string): Pro
       db.shipment.findUnique({ where: { id: shipmentId } }),
     ]);
     if (!loaded || !shipment) return;
-    const { order, data } = loaded;
+    const { order, data, brand } = loaded;
+    const copy = await emailCopyFor("SHIPPING_CONFIRMATION", {
+      store: brand.name,
+      name: order.customer?.name || "there",
+      order: data.number,
+      carrier: shipment.carrier,
+      tracking_number: shipment.trackingNumber,
+    });
+    if (!copy) return; // turned off in Content → Email templates
     const sent = await sendEmail({
       to: order.email,
-      subject: orderShippedSubject(data),
+      subject: copy.subject,
       react: OrderShipped({
+        copy,
         brand: await getEmailBrand(),
         order: data,
         shipment: {
@@ -172,7 +185,6 @@ export async function sendShippedEmail(orderId: string, shipmentId: string): Pro
           trackingNumber: shipment.trackingNumber,
           trackingUrl: shipment.trackingUrl,
         },
-        name: order.customer?.name ?? null,
       }),
     });
     await logEmail(orderId, sent, "Shipping confirmation", order.email);
@@ -190,16 +202,22 @@ export async function sendRefundEmail(orderId: string, refundId: string): Promis
     ]);
     if (!loaded || !refund) return;
     const { order, data, brand } = loaded;
+    const copy = await emailCopyFor("REFUND", {
+      store: brand.name,
+      name: order.customer?.name || "there",
+      order: data.number,
+      amount: formatMoney(refund.amountCents, order.currency, brand.currency.locale),
+      refund_timing: refundTiming(!!refund.stripeRefundId),
+    });
+    if (!copy) return; // turned off in Content → Email templates
     const sent = await sendEmail({
       to: order.email,
-      subject: orderRefundedSubject(data),
+      subject: copy.subject,
       react: OrderRefunded({
         brand: await getEmailBrand(),
         order: data,
-        amount: formatMoney(refund.amountCents, order.currency, brand.currency.locale),
-        full: order.refundedCents >= order.totalCents,
         reason: refund.reason,
-        online: !!refund.stripeRefundId,
+        copy,
       }),
     });
     await logEmail(orderId, sent, "Refund email", order.email);
