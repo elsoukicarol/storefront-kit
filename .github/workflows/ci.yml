@@ -12,6 +12,10 @@ concurrency:
 env:
   DATABASE_URL: postgresql://storefront:storefront@localhost:5432/storefront?schema=public
   NEXT_PUBLIC_SITE_URL: http://localhost:3000
+  # Test-only values; CI has no mail server, so emails are logged.
+  AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+  AUTH_TRUST_HOST: "true"
+  EMAIL_PROVIDER: console
 
 jobs:
   checks:
@@ -52,6 +56,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run db:deploy
+      - run: npm run db:seed
       - uses: actions/cache@v4
         with:
           path: .next/cache

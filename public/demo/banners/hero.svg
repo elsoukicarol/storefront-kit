@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 720" width="1600" height="720">
+<rect width="1600" height="720" fill="#f3efe8"/>
+<g transform="translate(-40 -60) scale(0.62)"><path d="M520 340 q90 0 90 90 t-90 90" stroke="#7a886d" stroke-width="26" fill="none" stroke-linecap="round"/>
+<rect x="250" y="290" width="290" height="300" rx="34" fill="#9cae8c"/>
+<ellipse cx="395" cy="292" rx="145" ry="26" fill="#7a886d"/>
+<rect x="250" y="530" width="290" height="20" fill="#7a886d" opacity=".15"/></g><g transform="translate(480 -60) scale(0.62)"><path d="M400 330 q-90 -150 -40 -190 q40 60 40 190z M400 330 q90 -140 60 -200 q-60 70 -60 200z M400 330 q-140 -60 -150 -120 q100 20 150 120z" fill="#4f7a4f"/>
+<path d="M280 330 h240 l-30 260 h-180z" fill="#c26a45"/>
+<rect x="265" y="320" width="270" height="44" rx="10" fill="#975336"/></g><g transform="translate(1000 -60) scale(0.62)"><path d="M330 330 q0 -140 70 -140 q70 0 70 140" stroke="#b3ac9e" stroke-width="16" fill="none" stroke-linecap="round"/>
+<rect x="250" y="320" width="300" height="300" rx="10" fill="#e6dccb"/>
+<rect x="250" y="320" width="300" height="30" fill="#b3ac9e" opacity=".3"/></g><g transform="translate(-40 300) scale(0.62)"><rect x="290" y="300" width="220" height="280" rx="26" fill="#6e3f5c"/>
+<rect x="320" y="400" width="160" height="90" rx="8" fill="#a18295"/>
+<path d="M400 300 v-40" stroke="#563148" stroke-width="6"/>
+<path d="M400 250 q-22 -40 0 -80 q22 40 0 80z" fill="#e8a23a"/></g><g transform="translate(480 300) scale(0.62)"><rect x="270" y="210" width="280" height="380" rx="16" fill="#1f2d4a"/>
+<rect x="500" y="210" width="18" height="380" fill="#18233a"/>
+<g fill="#6d7789" opacity=".6"><circle cx="320" cy="300" r="4"/><circle cx="350" cy="300" r="4"/><circle cx="380" cy="300" r="4"/><circle cx="410" cy="300" r="4"/><circle cx="440" cy="300" r="4"/></g></g><g transform="translate(1000 300) scale(0.62)"><rect x="355" y="190" width="90" height="60" rx="14" fill="#254937"/>
+<path d="M340 260 h120 q40 40 40 100 v220 q0 30 -30 30 h-140 q-30 0 -30 -30 v-220 q0 -60 40 -100z" fill="#2f5d46"/>
+<rect x="300" y="380" width="200" height="90" fill="#789687" opacity=".5"/></g>
+</svg>

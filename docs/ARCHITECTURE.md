@@ -154,6 +154,87 @@ STAFF see the dashboard without profit figures. Hard-coded guards:
 - **Next.js 16 Cache Components** are on: brand and settings reads are cached and tagged,
   and anything per-request (cart, session) streams inside `<Suspense>`.
 
+## Catalog (Phase 2)
+
+- **Caching**: catalog and content reads in `src/server/catalog/queries.ts` are
+  `"use cache"` functions tagged `catalog` / `content` (plus `product:<slug>`,
+  `page:<slug>`), with short lifetimes so scheduled products go live on time. They return
+  plain objects and never read cookies.
+- **Currency at render time**: cached data carries base prices plus any manual
+  per-currency prices. The shopper's currency comes from a cookie and is applied when
+  rendering (`resolvePrice` in `src/lib/money`). Price-bearing UI therefore streams
+  inside `<Suspense>`, while the page shell (layout, headings, breadcrumbs) is
+  prerendered.
+- **URL-driven listings**: sort, page, price range and attribute filters live in the
+  query string (`f.color=red,blue`) and are parsed defensively by
+  `parseListingParams`. Filters are plain links and a GET form, so they work before
+  JavaScript loads; `rel="nofollow"` keeps crawlers out of filter combinations.
+  Attribute filters require one variant to match all selected options (a red **M**, not a
+  red S plus a blue M).
+- **Search**: a trigger-maintained `tsvector` (title > tags > description, `simple`
+  configuration so it works for any language) with prefix matching, plus `pg_trgm`
+  similarity on titles to tolerate typos. Ranked ids are capped at 500, which is plenty
+  for a single-store catalog.
+- **Price filters** convert the typed amount to base currency and compare against
+  `priceMinCents`. A variant with a manual price in another currency can sit slightly
+  outside the typed range; that's acceptable for a filter, and checkout always uses
+  exact prices.
+- **Not found under streaming**: an unknown or hidden product renders the not-found UI
+  with `noindex`, but the HTTP status stays 200, because the shell has already streamed.
+  This is documented Next.js behavior with Partial Prerendering. Phase 6 can prerender
+  known slugs to return real 404s for the rest.
+- **Rich text** (product descriptions, pages) is sanitized when written
+  (`sanitizeRichText`) and stored as Tiptap JSON plus cached HTML. Default copy in
+  `/content/*.md` uses `{{store.name}}`-style placeholders filled from the brand at seed
+  time.
+- **Passwords** use Node's built-in scrypt (`src/server/auth/password.ts`), with the
+  parameters stored in each hash so they can be raised later.
+
+## Cart, auth & accounts (Phase 3)
+
+- **Auth.js v5** with JWT sessions (needed for email + password), Google OAuth when
+  configured, and no database adapter. The JWT holds only the user id and a
+  `sessionVersion`. `getCurrentUser()` (`src/server/auth/session.ts`) re-reads the user
+  on every request and rejects disabled users and stale sessions. Changing or resetting
+  a password bumps `sessionVersion`, which signs out every other device.
+- **Guards**: `requireUser()` redirects to sign-in with a safe `callbackUrl`.
+  `requirePermission()` renders the 403 page (`forbidden()`, `authInterrupts`).
+  `assertPermission()` throws for server actions and route handlers. Every admin page
+  checks its own permission; layouts never do the checking alone.
+- **Google linking**: only Google-verified emails are accepted. Linking Google to an
+  existing account whose email was never verified removes its password. This prevents
+  account pre-hijacking, where someone registers your email first and keeps their
+  password.
+- **Passwords**: scrypt; at least 10 characters. Failed sign-ins are rate-limited per email
+  (10 per 15 minutes) and per IP (50 per 15 minutes), in Postgres (`RateLimitBucket`,
+  keys hashed). Sign-up and password-reset requests are limited too. Unknown emails
+  are still hashed against a dummy, so response times don't reveal which accounts
+  exist. Password-reset requests always give the same answer, and the email is sent
+  in `after()`. The client IP comes from `X-Forwarded-For`, so deploy behind a proxy
+  that sets it.
+- **Email tokens** (verify email, reset password) are random 32-byte strings. Only
+  their SHA-256 is stored. They are single-use and expire (24 h / 60 min).
+- **Sign-up reveals existing emails** ("there's already an account"). Hiding it would
+  confuse real customers, and the per-IP limit stops bulk checking.
+- **Cart**: guests keep `{variantId, quantity}` lines in localStorage. Signed-in
+  shoppers' carts live in `Cart`/`CartItem`. One server action (`cartAction`) handles
+  both. It prices every line on the server (shopper's currency, manual prices first),
+  lowers quantities above stock, and flags sold-out or removed items. When a guest
+  cart arrives with a signed-in request, it is merged by adding quantities together.
+  That's how "merged on login" works: the header re-renders with the new user id, and
+  the cart reloads. Adding to the cart doesn't reserve stock; that happens at checkout
+  (Phase 4).
+- **Account**: profile (with recorded marketing-consent timestamps), address book
+  (ISO 3166-2 states for US/CA/AU, since tax depends on them), order history and
+  detail. Guest orders placed with the same email show up once the email is
+  verified. There's also a wishlist (`features.wishlist`).
+- **Email** goes through `EmailProvider` (`src/server/providers/email`): Mailpit's
+  HTTP API locally, Resend in production, console in CI. Templates are React Email
+  components (`src/emails`) styled from the brand palette. A failed send is logged
+  and never breaks the request.
+- `/admin` currently has placeholder pages that enforce their permissions (dashboard,
+  settings, staff). Phase 5a builds the real admin on top of the same guards.
+
 ## Versions (pinned at scaffold time)
 
 | Package    | Version  | Note                                                                                                                        |
@@ -164,4 +245,4 @@ STAFF see the dashboard without profit figures. Hard-coded guards:
 | Prisma     | 7.10     | `latest` on npm is an 8.0 RC, so we stay on the stable line. Uses the `prisma-client` generator and the `pg` driver adapter |
 | Tailwind   | 4.3      | CSS-first config; tokens in `globals.css`                                                                                   |
 | Zod        | 4.6      |                                                                                                                             |
-| Auth.js    | 5.0 beta | (Phase 3) the App Router line of `next-auth`                                                                                |
+| Auth.js    | 5.0 beta | the App Router line of `next-auth` (5.0.0-beta.32, pinned)                                                                  |
