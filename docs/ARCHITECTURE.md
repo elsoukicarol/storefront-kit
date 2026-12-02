@@ -297,6 +297,49 @@ backorder) RETURNING stock` (rows locked in a fixed order so concurrent checkout
   email) are sent in `after()`. Email failures are logged as order events and never
   fail the payment.
 
+## Admin: products, inventory, staff (Phase 5a)
+
+- **Every admin action checks its permission on the server.** Server actions go through
+  `withPermission()` (`src/server/admin/action.ts`), which returns
+  `{ ok, data } | { ok: false, error, fieldErrors }` and never throws to the client. Route
+  handlers (uploads, CSV) use `guardAdminRequest()`. It also refuses cross-origin POSTs,
+  because route handlers don't get the CSRF protection that server actions do. The sidebar
+  hides links a role can't use, but that's only a convenience.
+- **Audit log**: `audit(actor, entry, tx)` writes in the same transaction as the change, so
+  a rolled-back change never leaves an audit row. Updates store a field-level diff
+  (`src/lib/audit/diff.ts`), including per-variant price changes. Long values are
+  summarized.
+- **Product editor**: one Zod schema (`src/lib/products/editor.ts`) validates the whole
+  product, and one transaction saves it (`src/server/admin/products/save.ts`). Options
+  expand into variants with `buildVariantGrid`, which keeps the data of combinations that
+  still exist, even when an option is renamed. Options are edited in a draft and applied
+  with **Done**, so a half-typed value can't drop variants. The editor remounts after
+  each save to pick up new variant ids.
+- **Stock only changes with a reason.** The editor sets starting stock for new variants
+  only. Later changes go through inventory adjustments, bulk "set stock" or CSV import.
+  Each one locks the row (`SELECT … FOR UPDATE`) and writes an `InventoryMovement`, so an
+  order placed at the same moment can't be lost.
+- **Images**: the browser shrinks photos (longest side 2400 px) so uploads stay under
+  4 MB, below serverless request limits. The server checks the file's real type from its
+  first bytes. Then `sharp` applies EXIF rotation, strips metadata (including GPS),
+  resizes to 2000 px and saves WebP. Storage sits behind `StorageProvider`: local disk
+  (served by `/media/[...key]`) or any S3-compatible bucket. Keys are random, so files
+  are cached as immutable.
+- **CSV**: one row per variant. The parser is pure and unit-tested
+  (`src/lib/products/csv.ts`); the server then checks handles, SKUs and categories
+  against the database. Imports are all-or-nothing in one transaction, and every error is
+  reported with its line and column. Export neutralizes spreadsheet formulas. Images
+  aren't imported from URLs, which avoids fetching arbitrary URLs from the server (SSRF).
+- **Staff invites**: a single-use token, stored hashed and valid for 7 days, claimed with
+  a conditional update. New people set a password. Existing customers sign in and
+  accept. Only owners can grant or change the owner role. Deactivating someone bumps
+  `sessionVersion`, which signs them out everywhere.
+- **Status colors use brand tokens** (primary, accent, destructive, muted), not fixed
+  greens or ambers, so the admin follows every rebrand (`npm run check:brand`).
+- **Not yet in the admin**: categories and collections editing, orders, customers,
+  analytics, marketing and settings (Phases 5b–5c). Product deletion is permanent; orders
+  keep their snapshots.
+
 ## Versions (pinned at scaffold time)
 
 | Package    | Version  | Note                                                                                                                        |
@@ -308,4 +351,6 @@ backorder) RETURNING stock` (rows locked in a fixed order so concurrent checkout
 | Tailwind   | 4.3      | CSS-first config; tokens in `globals.css`                                                                                   |
 | Zod        | 4.6      |                                                                                                                             |
 | stripe     | 23.2     | Stripe API version 2026-11-18 (pinned by the SDK)                                                                           |
+| sharp      | 0.35     | Image resizing / WebP for uploads                                                                                           |
+| Tiptap     | 3.35     | Rich-text product descriptions                                                                                              |
 | Auth.js    | 5.0 beta | the App Router line of `next-auth` (5.0.0-beta.32, pinned)                                                                  |
