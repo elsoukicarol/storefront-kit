@@ -97,6 +97,12 @@ export function SearchPicker<T>({
   );
 }
 
+/** Stable ids for error messages, unique per component instance: errorId("items.0.label"). */
+export function useErrorIds() {
+  const base = useId();
+  return (key: string) => `${base}-${key.replace(/[^\w-]/g, "-")}-error`;
+}
+
 export function Field({
   label,
   error,
@@ -105,15 +111,21 @@ export function Field({
 }: {
   label: string;
   error?: string;
-  children: (id: string) => React.ReactNode;
+  /** Render the control with this id, and `aria-describedby` so the error is read with it. */
+  children: (id: string, describedBy: string | undefined) => React.ReactNode;
   className?: string;
 }) {
   const id = useId();
+  const errorId = `${id}-error`;
   return (
     <div className={`grid gap-1.5 ${className ?? ""}`}>
       <Label htmlFor={id}>{label}</Label>
-      {children(id)}
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {children(id, error ? errorId : undefined)}
+      {error && (
+        <p id={errorId} className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

@@ -415,9 +415,10 @@ export function DraftEditor({
               />
             )}
             <Field label="Email" error={err("email")}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Input
                   id={id}
+                  aria-describedby={describedBy}
                   type="email"
                   value={value.email}
                   onChange={(e) => update({ email: e.target.value })}
@@ -431,9 +432,10 @@ export function DraftEditor({
         <Panel title="Shipping address">
           <div className="grid gap-4 p-4 sm:grid-cols-2">
             <Field label="Country" error={err("country")} className="sm:col-span-2">
-              {(id) => (
+              {(id, describedBy) => (
                 <select
                   id={id}
+                  aria-describedby={describedBy}
                   className={SELECT}
                   value={value.address.country}
                   onChange={(e) => setAddress({ country: e.target.value, region: "" })}
@@ -459,9 +461,10 @@ export function DraftEditor({
               ] as const
             ).map(([key, label]) => (
               <Field key={key} label={label} error={err(key)}>
-                {(id) => (
+                {(id, describedBy) => (
                   <Input
                     id={id}
+                    aria-describedby={describedBy}
                     value={value.address[key]}
                     onChange={(e) => setAddress({ [key]: e.target.value })}
                     aria-invalid={!!err(key)}
@@ -470,10 +473,11 @@ export function DraftEditor({
               </Field>
             ))}
             <Field label={regions ? "State / province" : "Region (optional)"} error={err("region")}>
-              {(id) =>
+              {(id, describedBy) =>
                 regions ? (
                   <select
                     id={id}
+                    aria-describedby={describedBy}
                     className={SELECT}
                     value={value.address.region}
                     onChange={(e) => setAddress({ region: e.target.value })}
@@ -495,9 +499,10 @@ export function DraftEditor({
               }
             </Field>
             <Field label="Postal code" error={err("postalCode")}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Input
                   id={id}
+                  aria-describedby={describedBy}
                   value={value.address.postalCode}
                   onChange={(e) => setAddress({ postalCode: e.target.value })}
                   aria-invalid={!!err("postalCode")}
@@ -600,9 +605,10 @@ export function DraftEditor({
           <div className="grid gap-4 p-4 text-sm">
             <div className="grid grid-cols-[1fr_7rem] items-end gap-2">
               <Field label="Discount reason (optional)">
-                {(id) => (
+                {(id, describedBy) => (
                   <Input
                     id={id}
+                    aria-describedby={describedBy}
                     value={value.discountReason}
                     maxLength={80}
                     placeholder="e.g. Friends & family"
@@ -611,9 +617,10 @@ export function DraftEditor({
                 )}
               </Field>
               <Field label="Discount">
-                {(id) => (
+                {(id, describedBy) => (
                   <MoneyInput
                     id={id}
+                    aria-describedby={describedBy}
                     currency={currency}
                     value={value.discountCents}
                     onChange={(cents) => update({ discountCents: cents ?? 0 })}

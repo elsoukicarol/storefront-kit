@@ -30,7 +30,7 @@ async function Navigation({ searchParams }: PageProps<"/admin/content/navigation
             aria-current={l === location ? "page" : undefined}
             className={cn(
               "rounded-full border px-3 py-1 text-sm hover:bg-muted",
-              l === location && "border-primary bg-primary/10 text-primary",
+              l === location && "border-primary bg-primary/10 text-primary-text",
             )}
           >
             {MENU_LOCATION_LABEL[l]}

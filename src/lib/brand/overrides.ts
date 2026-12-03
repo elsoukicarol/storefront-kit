@@ -113,7 +113,8 @@ export function contrastWarnings(colors: BrandConfig["colors"]): ContrastWarning
     ["Text on secondary", readableOn(colors.secondary, light, dark), colors.secondary, 4.5],
     ["Text on accent", readableOn(colors.accent, light, dark), colors.accent, 3],
     ["Error text on background", colors.destructive, colors.background, 4.5],
-    ["Links and focus on background", colors.primary, colors.background, 3],
+    // Brand-colored text is adjusted automatically (--primary-text); the focus ring isn't.
+    ["Focus ring on background", colors.primary, colors.background, 3],
   ];
   return pairs
     .map(([pair, fg, bg, min]) => ({ pair, ratio: contrastRatio(fg, bg), min }))

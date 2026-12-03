@@ -242,6 +242,7 @@ function TaxRateForm({
                 setRegion("");
               }}
               aria-invalid={!!errors.country}
+              aria-describedby={errors.country ? `${id}-country-error` : undefined}
             >
               <option value="">Choose…</option>
               {countries.map((c) => (
@@ -250,7 +251,11 @@ function TaxRateForm({
                 </option>
               ))}
             </select>
-            {errors.country && <p className="text-sm text-destructive">{errors.country}</p>}
+            {errors.country && (
+              <p id={`${id}-country-error`} className="text-sm text-destructive">
+                {errors.country}
+              </p>
+            )}
           </div>
           {regions && (
             <div className="grid gap-1.5">
@@ -261,6 +266,7 @@ function TaxRateForm({
                 value={region}
                 onChange={(e) => setRegion(e.target.value)}
                 aria-invalid={!!errors.region}
+                aria-describedby={errors.region ? `${id}-region-error` : undefined}
               >
                 <option value="">Whole country</option>
                 {regions.map(([code, label]) => (
@@ -269,7 +275,11 @@ function TaxRateForm({
                   </option>
                 ))}
               </select>
-              {errors.region && <p className="text-sm text-destructive">{errors.region}</p>}
+              {errors.region && (
+                <p id={`${id}-region-error`} className="text-sm text-destructive">
+                  {errors.region}
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -283,8 +293,13 @@ function TaxRateForm({
               placeholder="e.g. VAT, Sales tax"
               onChange={(e) => setName(e.target.value)}
               aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? `${id}-name-error` : undefined}
             />
-            {errors.name && <p className="text-sm text-destructive">{errors.name}</p>}
+            {errors.name && (
+              <p id={`${id}-name-error`} className="text-sm text-destructive">
+                {errors.name}
+              </p>
+            )}
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor={`${id}-rate`}>Rate (%)</Label>
@@ -295,8 +310,13 @@ function TaxRateForm({
               placeholder="20"
               onChange={(e) => setPercent(e.target.value)}
               aria-invalid={!!errors.rateBps}
+              aria-describedby={errors.rateBps ? `${id}-rateBps-error` : undefined}
             />
-            {errors.rateBps && <p className="text-sm text-destructive">{errors.rateBps}</p>}
+            {errors.rateBps && (
+              <p id={`${id}-rateBps-error`} className="text-sm text-destructive">
+                {errors.rateBps}
+              </p>
+            )}
           </div>
         </div>
         <Checkbox checked={shipping} onChange={setShipping}>

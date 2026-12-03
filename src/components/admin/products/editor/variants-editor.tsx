@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { cn } from "cn";
 
+import { useErrorIds } from "@/components/admin/form-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,6 +48,7 @@ export function VariantsEditor({
   errors: Record<string, string>;
   isNew: boolean;
 }) {
+  const errorId = useErrorIds();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<DraftOption[]>(() => toDraft(options));
   const [allPrice, setAllPrice] = useState<number | null>(null);
@@ -240,9 +242,17 @@ export function VariantsEditor({
                       value={v.priceCents}
                       onChange={(c) => update(i, { priceCents: c ?? 0 })}
                       aria-invalid={err(i, "priceCents") ? true : undefined}
+                      aria-describedby={
+                        err(i, "priceCents") ? errorId(`variants.${i}.priceCents`) : undefined
+                      }
                     />
                     {err(i, "priceCents") && (
-                      <p className="mt-1 text-xs text-destructive">{err(i, "priceCents")}</p>
+                      <p
+                        id={errorId(`variants.${i}.priceCents`)}
+                        className="mt-1 text-xs text-destructive"
+                      >
+                        {err(i, "priceCents")}
+                      </p>
                     )}
                   </td>
                   <td className="px-2 py-2">
@@ -254,9 +264,17 @@ export function VariantsEditor({
                       value={v.compareAtPriceCents}
                       onChange={(c) => update(i, { compareAtPriceCents: c })}
                       aria-invalid={err(i, "compareAtPriceCents") ? true : undefined}
+                      aria-describedby={
+                        err(i, "compareAtPriceCents")
+                          ? errorId(`variants.${i}.compareAtPriceCents`)
+                          : undefined
+                      }
                     />
                     {err(i, "compareAtPriceCents") && (
-                      <p className="mt-1 w-40 text-xs text-destructive">
+                      <p
+                        id={errorId(`variants.${i}.compareAtPriceCents`)}
+                        className="mt-1 w-40 text-xs text-destructive"
+                      >
                         {err(i, "compareAtPriceCents")}
                       </p>
                     )}
@@ -279,9 +297,15 @@ export function VariantsEditor({
                       value={v.sku}
                       onChange={(e) => update(i, { sku: e.target.value })}
                       aria-invalid={err(i, "sku") ? true : undefined}
+                      aria-describedby={err(i, "sku") ? errorId(`variants.${i}.sku`) : undefined}
                     />
                     {err(i, "sku") && (
-                      <p className="mt-1 w-40 text-xs text-destructive">{err(i, "sku")}</p>
+                      <p
+                        id={errorId(`variants.${i}.sku`)}
+                        className="mt-1 w-40 text-xs text-destructive"
+                      >
+                        {err(i, "sku")}
+                      </p>
                     )}
                   </td>
                   <td className="px-2 py-2">

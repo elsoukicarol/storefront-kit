@@ -302,9 +302,12 @@ export function ShipOrderDialog({ orderId, again }: { orderId: string; again: bo
                   maxLength={60}
                   onChange={(e) => setCarrierName(e.target.value)}
                   aria-invalid={!!errors.carrierName}
+                  aria-describedby={errors.carrierName ? `${id}-carrierName-error` : undefined}
                 />
                 {errors.carrierName && (
-                  <p className="text-sm text-destructive">{errors.carrierName}</p>
+                  <p id={`${id}-carrierName-error`} className="text-sm text-destructive">
+                    {errors.carrierName}
+                  </p>
                 )}
               </div>
             )}
@@ -318,9 +321,12 @@ export function ShipOrderDialog({ orderId, again }: { orderId: string; again: bo
               autoComplete="off"
               onChange={(e) => setTrackingNumber(e.target.value)}
               aria-invalid={!!errors.trackingNumber}
+              aria-describedby={errors.trackingNumber ? `${id}-trackingNumber-error` : undefined}
             />
             {errors.trackingNumber && (
-              <p className="text-sm text-destructive">{errors.trackingNumber}</p>
+              <p id={`${id}-trackingNumber-error`} className="text-sm text-destructive">
+                {errors.trackingNumber}
+              </p>
             )}
           </div>
           <div className="grid gap-1.5">
@@ -334,8 +340,13 @@ export function ShipOrderDialog({ orderId, again }: { orderId: string; again: bo
               onChange={(e) => setTrackingUrl(e.target.value)}
               placeholder="https://"
               aria-invalid={!!errors.trackingUrl}
+              aria-describedby={errors.trackingUrl ? `${id}-trackingUrl-error` : undefined}
             />
-            {errors.trackingUrl && <p className="text-sm text-destructive">{errors.trackingUrl}</p>}
+            {errors.trackingUrl && (
+              <p id={`${id}-trackingUrl-error`} className="text-sm text-destructive">
+                {errors.trackingUrl}
+              </p>
+            )}
           </div>
           <Checkbox checked={notify} onChange={setNotify}>
             Email the customer the tracking details

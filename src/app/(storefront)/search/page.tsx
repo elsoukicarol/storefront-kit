@@ -30,7 +30,6 @@ async function SearchContent({ searchParams }: PageProps<"/search">) {
           type="search"
           defaultValue={q}
           placeholder="Search products"
-          autoFocus={!q}
         />
         <Button type="submit">Search</Button>
       </form>

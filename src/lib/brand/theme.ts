@@ -1,4 +1,4 @@
-import { mix, readableOn } from "./color";
+import { mix, readableOn, readableTint } from "./color";
 import { fontCssVariable } from "./fonts";
 import type { BrandConfig } from "./schema";
 
@@ -23,10 +23,14 @@ export function brandToCssVariables(brand: BrandConfig): Record<`--${string}`, s
     "--popover-foreground": colors.foreground,
     "--primary": colors.primary,
     "--primary-foreground": on(colors.primary),
+    // Brand colors as text on the page (links, "In stock", "Only 2 left"): darkened or
+    // lightened only as far as WCAG AA needs. Fills and buttons keep the exact color.
+    "--primary-text": readableTint(colors.primary, colors.background, colors.foreground),
     "--secondary": colors.secondary,
     "--secondary-foreground": on(colors.secondary),
     "--accent": colors.accent,
     "--accent-foreground": on(colors.accent),
+    "--accent-text": readableTint(colors.accent, colors.background, colors.foreground),
     "--muted": colors.muted,
     "--muted-foreground": readableOn(colors.muted, mix(dark, light, 0.7), dark),
     "--destructive": colors.destructive,

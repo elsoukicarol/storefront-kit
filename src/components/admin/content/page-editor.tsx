@@ -70,9 +70,10 @@ export function PageEditor({ initial }: { initial: PageFormValue }) {
         <Panel title="Page">
           <div className="grid gap-4 p-4">
             <Field label="Title" error={errors.title}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Input
                   id={id}
+                  aria-describedby={describedBy}
                   value={p.title}
                   maxLength={120}
                   onChange={(e) => {
@@ -109,9 +110,10 @@ export function PageEditor({ initial }: { initial: PageFormValue }) {
         >
           <div className="grid gap-4 p-4">
             <Field label="Page title for search" error={errors.seoTitle}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Input
                   id={id}
+                  aria-describedby={describedBy}
                   value={p.seoTitle}
                   maxLength={70}
                   placeholder={p.title}
@@ -121,9 +123,10 @@ export function PageEditor({ initial }: { initial: PageFormValue }) {
               )}
             </Field>
             <Field label="Description" error={errors.seoDescription}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Textarea
                   id={id}
+                  aria-describedby={describedBy}
                   rows={3}
                   value={p.seoDescription}
                   maxLength={160}
@@ -143,11 +146,12 @@ export function PageEditor({ initial }: { initial: PageFormValue }) {
               Published (unpublished pages show “not found” to shoppers)
             </Checkbox>
             <Field label="URL handle" error={errors.slug}>
-              {(id) => (
+              {(id, describedBy) => (
                 <div className="flex items-center gap-1 text-sm">
                   <span className="text-muted-foreground">/pages/</span>
                   <Input
                     id={id}
+                    aria-describedby={describedBy}
                     value={p.slug}
                     maxLength={80}
                     className="font-mono"

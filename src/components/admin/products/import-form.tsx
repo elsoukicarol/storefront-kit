@@ -158,6 +158,8 @@ export function ImportForm() {
           accept=".csv,text/csv"
           className="sr-only"
           id="csv-file"
+          aria-label="CSV file"
+          tabIndex={-1}
           onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) check(f);

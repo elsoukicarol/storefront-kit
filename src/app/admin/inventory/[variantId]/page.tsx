@@ -86,7 +86,7 @@ async function History({ params }: PageProps<"/admin/inventory/[variantId]">) {
                         {m.note && <p className="text-xs text-muted-foreground">{m.note}</p>}
                       </td>
                       <td
-                        className={`px-3 py-2 text-right tabular-nums ${m.delta < 0 ? "text-destructive" : "text-primary"}`}
+                        className={`px-3 py-2 text-right tabular-nums ${m.delta < 0 ? "text-destructive" : "text-primary-text"}`}
                       >
                         {m.delta > 0 ? "+" : ""}
                         {m.delta}

@@ -91,9 +91,10 @@ export function CategoryEditor({
         <Panel title="Category">
           <div className="grid gap-4 p-4">
             <Field label="Name" error={errors.name}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Input
                   id={id}
+                  aria-describedby={describedBy}
                   value={c.name}
                   maxLength={80}
                   onChange={(e) => {
@@ -109,9 +110,10 @@ export function CategoryEditor({
               )}
             </Field>
             <Field label="Parent category" error={errors.parentId}>
-              {(id) => (
+              {(id, describedBy) => (
                 <select
                   id={id}
+                  aria-describedby={describedBy}
                   className={SELECT}
                   value={c.parentId ?? ""}
                   onChange={(e) => set("parentId", e.target.value || null)}
@@ -127,9 +129,10 @@ export function CategoryEditor({
               )}
             </Field>
             <Field label="Description (optional)" error={errors.description}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Textarea
                   id={id}
+                  aria-describedby={describedBy}
                   rows={3}
                   maxLength={2000}
                   value={c.description}
@@ -154,9 +157,10 @@ export function CategoryEditor({
         >
           <div className="grid gap-4 p-4">
             <Field label="Page title for search" error={errors.seoTitle}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Input
                   id={id}
+                  aria-describedby={describedBy}
                   value={c.seoTitle}
                   maxLength={70}
                   placeholder={c.name}
@@ -165,9 +169,10 @@ export function CategoryEditor({
               )}
             </Field>
             <Field label="Description for search" error={errors.seoDescription}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Textarea
                   id={id}
+                  aria-describedby={describedBy}
                   rows={2}
                   maxLength={160}
                   value={c.seoDescription}
@@ -183,9 +188,10 @@ export function CategoryEditor({
         <Panel title="Address">
           <div className="grid gap-3 p-4">
             <Field label="URL handle" error={errors.slug}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Input
                   id={id}
+                  aria-describedby={describedBy}
                   value={c.slug}
                   maxLength={80}
                   className="font-mono"

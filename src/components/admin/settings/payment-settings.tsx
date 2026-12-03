@@ -76,7 +76,7 @@ function StripeStatusCard() {
       <div className="grid gap-2">
         <p className="flex flex-wrap items-center gap-2 font-medium">
           {c.ok ? (
-            <CheckCircle2Icon className="size-4 text-primary" aria-hidden />
+            <CheckCircle2Icon className="size-4 text-primary-text" aria-hidden />
           ) : (
             <CircleAlertIcon className="size-4 text-destructive" aria-hidden />
           )}
@@ -174,8 +174,13 @@ function MethodForm({ method, currency }: { method: PaymentMethodRow; currency: 
               maxLength={80}
               onChange={(e) => set({ displayName: e.target.value })}
               aria-invalid={!!errors.displayName}
+              aria-describedby={errors.displayName ? `${id}-displayName-error` : undefined}
             />
-            {errors.displayName && <p className="text-sm text-destructive">{errors.displayName}</p>}
+            {errors.displayName && (
+              <p id={`${id}-displayName-error`} className="text-sm text-destructive">
+                {errors.displayName}
+              </p>
+            )}
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor={`${id}-countries`}>Only for these countries (optional)</Label>
@@ -187,10 +192,17 @@ function MethodForm({ method, currency }: { method: PaymentMethodRow; currency: 
               aria-invalid={
                 !!errors.countries || Object.keys(errors).some((k) => k.startsWith("countries."))
               }
+              aria-describedby={
+                errors.countries || Object.keys(errors).some((k) => k.startsWith("countries."))
+                  ? `${id}-countries-error`
+                  : undefined
+              }
             />
             {(errors.countries ||
               Object.entries(errors).find(([k]) => k.startsWith("countries."))) && (
-              <p className="text-sm text-destructive">Use two-letter country codes, like US, DE.</p>
+              <p id={`${id}-countries-error`} className="text-sm text-destructive">
+                Use two-letter country codes, like US, DE.
+              </p>
             )}
           </div>
         </div>
@@ -216,9 +228,12 @@ function MethodForm({ method, currency }: { method: PaymentMethodRow; currency: 
                   value={form.maxOrderCents}
                   onChange={(maxOrderCents) => set({ maxOrderCents })}
                   aria-invalid={!!errors.maxOrderCents}
+                  aria-describedby={errors.maxOrderCents ? `${id}-maxOrderCents-error` : undefined}
                 />
                 {errors.maxOrderCents && (
-                  <p className="text-sm text-destructive">{errors.maxOrderCents}</p>
+                  <p id={`${id}-maxOrderCents-error`} className="text-sm text-destructive">
+                    {errors.maxOrderCents}
+                  </p>
                 )}
               </div>
             </div>
@@ -240,9 +255,12 @@ function MethodForm({ method, currency }: { method: PaymentMethodRow; currency: 
                 }
                 onChange={(e) => set({ instructions: e.target.value })}
                 aria-invalid={!!errors.instructions}
+                aria-describedby={errors.instructions ? `${id}-instructions-error` : undefined}
               />
               {errors.instructions && (
-                <p className="text-sm text-destructive">{errors.instructions}</p>
+                <p id={`${id}-instructions-error`} className="text-sm text-destructive">
+                  {errors.instructions}
+                </p>
               )}
             </div>
           </>

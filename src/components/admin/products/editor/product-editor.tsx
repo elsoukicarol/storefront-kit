@@ -216,6 +216,7 @@ export function ProductEditor({
                 maxLength={200}
                 required
                 aria-invalid={e("title") ? true : undefined}
+                aria-describedby={e("title") ? `${ids}-title-error` : undefined}
                 onChange={(ev) => {
                   const title = ev.target.value;
                   setState((s) => ({
@@ -282,7 +283,7 @@ export function ProductEditor({
               <p className="truncate text-xs text-muted-foreground">
                 {siteUrl.replace(/^https?:\/\//, "")}/products/{state.slug || "…"}
               </p>
-              <p className="truncate text-base text-primary">{seoTitle}</p>
+              <p className="truncate text-base text-primary-text">{seoTitle}</p>
               <p className="line-clamp-2 text-muted-foreground">{seoDescription}</p>
             </div>
             <Field
@@ -325,6 +326,7 @@ export function ProductEditor({
                   value={state.slug}
                   maxLength={80}
                   aria-invalid={e("slug") ? true : undefined}
+                  aria-describedby={e("slug") ? `${ids}-slug-error` : undefined}
                   onChange={(ev) => {
                     setSlugTouched(true);
                     set("slug", ev.target.value.toLowerCase().replace(/\s+/g, "-"));
@@ -554,7 +556,9 @@ function Field({
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
       {error ? (
-        <p className="text-sm text-destructive">{error}</p>
+        <p id={`${htmlFor}-error`} className="text-sm text-destructive">
+          {error}
+        </p>
       ) : (
         hint && <p className="text-xs text-muted-foreground">{hint}</p>
       )}

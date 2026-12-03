@@ -64,3 +64,22 @@ export function readableOn(background: string, light: string, dark: string): str
     contrastRatio(c, background) > contrastRatio(best, background) ? c : best,
   );
 }
+
+/**
+ * `color` adjusted just enough to read as text on `background` (at least `min`:1),
+ * by mixing it toward `toward` (the brand's text color). An already-readable color
+ * comes back unchanged, so brand-colored links keep the brand color when they can.
+ */
+export function readableTint(color: string, background: string, toward: string, min = 4.5): string {
+  if (contrastRatio(color, background) >= min) return color;
+  if (contrastRatio(toward, background) < min) return readableOn(background, toward, toward);
+  // Contrast rises monotonically as we mix toward `toward`: find the smallest step.
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 16; i++) {
+    const mid = (lo + hi) / 2;
+    if (contrastRatio(mix(toward, color, mid), background) >= min) hi = mid;
+    else lo = mid;
+  }
+  return mix(toward, color, hi);
+}

@@ -52,7 +52,7 @@ test.describe("catalog", () => {
     await expect(page.getByRole("navigation", { name: "breadcrumb" })).toContainText("Tops");
 
     await page.getByRole("radio", { name: "Sage" }).click();
-    await expect(page.getByRole("radio", { name: "Sage" })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("radio", { name: "Sage" })).toBeChecked();
     await expect(page.getByText(/SKU .*-SAGE/)).toBeVisible();
     await expect(page).toHaveURL(/variant=/);
     await expect(page.getByRole("img", { name: /in Sage/ }).first()).toBeVisible();

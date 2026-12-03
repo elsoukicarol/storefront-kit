@@ -290,7 +290,7 @@ test.describe("abandoned checkouts", () => {
     await page.goto(`/admin/abandoned-checkouts?q=${encodeURIComponent(email)}`);
     const row = visible(page.getByRole("row", { name: new RegExp(email) }));
     await expect(row).toContainText(`1 × ${product.title}`); // the cart column is hidden on phones
-    await row.getByRole("button", { name: `Send a reminder to ${email}` }).click();
+    await row.getByRole("button", { name: `Send reminder to ${email}` }).click();
     await expect(visible(page.getByText(`Reminder sent to ${email}.`))).toBeVisible();
     await expect(row.getByText("Reminder sent", { exact: true })).toBeVisible();
 

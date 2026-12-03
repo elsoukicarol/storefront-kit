@@ -274,8 +274,13 @@ function ReplyForm({ review, onDone }: { review: ReviewRow; onDone: () => void }
           value={text}
           onChange={(e) => setText(e.target.value)}
           aria-invalid={!!error}
+          aria-describedby={error ? `${id}-reply-error` : undefined}
         />
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && (
+          <p id={`${id}-reply-error`} className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
       </form>
       <DialogFooter>
         {review.reply && (

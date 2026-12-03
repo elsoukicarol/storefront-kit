@@ -1,7 +1,7 @@
 "use client";
 
 import { MinusIcon, PlusIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 
 import { cn } from "cn";
 
@@ -55,6 +55,7 @@ export function ProductView({
   children,
 }: ProductViewProps) {
   const cart = useCart();
+  const radioName = useId();
   const [quantity, setQuantity] = useState(1);
   const startVariant = product.variants.find((v) => v.id === initialVariantId);
   const [selection, setSelection] = useState<Selection>(
@@ -136,7 +137,8 @@ export function ProductView({
               {option.name}:{" "}
               <span className="font-normal text-muted-foreground">{selection[option.name]}</span>
             </legend>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={option.name}>
+            {/* Native radios: one Tab stop per option, arrow keys move the choice. */}
+            <div className="flex flex-wrap gap-2">
               {option.values.map((value) => {
                 const selected = selection[option.name] === value;
                 const available = isValueAvailable(
@@ -147,23 +149,27 @@ export function ProductView({
                   product.allowBackorder,
                 );
                 return (
-                  <button
+                  <label
                     key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => choose(option.name, value)}
                     className={cn(
-                      "min-w-12 rounded-md border border-input px-4 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                      "relative min-w-12 rounded-md border border-input px-4 py-2 text-center text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
                       selected
                         ? "border-primary bg-primary text-primary-foreground"
                         : "hover:border-foreground",
                       !available && !selected && "text-muted-foreground line-through decoration-1",
                     )}
                   >
+                    <input
+                      type="radio"
+                      name={`${radioName}-${option.name}`}
+                      value={value}
+                      checked={selected}
+                      onChange={() => choose(option.name, value)}
+                      className="absolute inset-0 cursor-pointer appearance-none rounded-md outline-none"
+                    />
                     {value}
                     {!available && <span className="sr-only"> (sold out)</span>}
-                  </button>
+                  </label>
                 );
               })}
             </div>
@@ -174,14 +180,14 @@ export function ProductView({
           className={cn(
             "flex items-center gap-2 text-sm font-medium",
             stock.tone === "bad" && "text-destructive",
-            stock.tone === "warn" && "text-accent",
+            stock.tone === "warn" && "text-accent-text",
             stock.tone === "muted" && "text-muted-foreground",
           )}
         >
           <span
             className={cn(
               "size-2 rounded-full bg-current",
-              stock.tone === "good" && "text-primary",
+              stock.tone === "good" && "text-primary-text",
             )}
             aria-hidden
           />

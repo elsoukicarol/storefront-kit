@@ -4,6 +4,7 @@ import { ArrowDownIcon, ArrowUpIcon, CornerDownRightIcon, PlusIcon, XIcon } from
 import { useId, useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { useErrorIds } from "@/components/admin/form-fields";
 import { Panel } from "@/components/admin/page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +39,7 @@ export function MenuEditor({
   suggestions: { href: string; label: string }[];
 }) {
   const listId = useId();
+  const errorId = useErrorIds();
   const [items, setItems] = useState<Item[]>(() =>
     initial.map((i) => ({
       ...i,
@@ -132,9 +134,14 @@ export function MenuEditor({
                           placeholder={footer ? "Heading" : "Label"}
                           onChange={(e) => setItem(i, { label: e.target.value })}
                           aria-invalid={!!err(`items.${i}.label`)}
+                          aria-describedby={
+                            err(`items.${i}.label`) ? errorId(`items.${i}.label`) : undefined
+                          }
                         />
                         {err(`items.${i}.label`) && (
-                          <p className="text-sm text-destructive">{err(`items.${i}.label`)}</p>
+                          <p id={errorId(`items.${i}.label`)} className="text-sm text-destructive">
+                            {err(`items.${i}.label`)}
+                          </p>
                         )}
                       </div>
                       {!(footer && item.children.length > 0) && (
@@ -146,9 +153,14 @@ export function MenuEditor({
                             placeholder="/collections/sale"
                             onChange={(e) => setItem(i, { href: e.target.value })}
                             aria-invalid={!!err(`items.${i}.href`)}
+                            aria-describedby={
+                              err(`items.${i}.href`) ? errorId(`items.${i}.href`) : undefined
+                            }
                           />
                           {err(`items.${i}.href`) && (
-                            <p className="text-sm text-destructive">{err(`items.${i}.href`)}</p>
+                            <p id={errorId(`items.${i}.href`)} className="text-sm text-destructive">
+                              {err(`items.${i}.href`)}
+                            </p>
                           )}
                         </div>
                       )}
@@ -204,9 +216,17 @@ export function MenuEditor({
                                   placeholder="Label"
                                   onChange={(e) => setChild(i, c, { label: e.target.value })}
                                   aria-invalid={!!err(`${path}.label`)}
+                                  aria-describedby={
+                                    err(`${path}.label`) ? errorId(`${path}.label`) : undefined
+                                  }
                                 />
                                 {err(`${path}.label`) && (
-                                  <p className="text-sm text-destructive">{err(`${path}.label`)}</p>
+                                  <p
+                                    id={errorId(`${path}.label`)}
+                                    className="text-sm text-destructive"
+                                  >
+                                    {err(`${path}.label`)}
+                                  </p>
                                 )}
                               </div>
                               <div className="grid min-w-48 flex-[2] gap-1">
@@ -217,9 +237,17 @@ export function MenuEditor({
                                   placeholder="/pages/about"
                                   onChange={(e) => setChild(i, c, { href: e.target.value })}
                                   aria-invalid={!!err(`${path}.href`)}
+                                  aria-describedby={
+                                    err(`${path}.href`) ? errorId(`${path}.href`) : undefined
+                                  }
                                 />
                                 {err(`${path}.href`) && (
-                                  <p className="text-sm text-destructive">{err(`${path}.href`)}</p>
+                                  <p
+                                    id={errorId(`${path}.href`)}
+                                    className="text-sm text-destructive"
+                                  >
+                                    {err(`${path}.href`)}
+                                  </p>
                                 )}
                               </div>
                               <div className="flex gap-1">

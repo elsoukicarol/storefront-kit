@@ -65,6 +65,7 @@ export function InviteForm({ actorIsOwner }: { actorIsOwner: boolean }) {
           onChange={(e) => setEmail(e.target.value)}
           required
           aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-email-error` : undefined}
         />
       </div>
       <div className="grid gap-1.5">
@@ -86,7 +87,13 @@ export function InviteForm({ actorIsOwner }: { actorIsOwner: boolean }) {
         {pending ? "Sending…" : "Send invite"}
       </Button>
       <p className="text-xs text-muted-foreground sm:col-span-3">
-        {error ? <span className="text-destructive">{error}</span> : ROLE_HELP[role]}
+        {error ? (
+          <span id={`${id}-email-error`} className="text-destructive">
+            {error}
+          </span>
+        ) : (
+          ROLE_HELP[role]
+        )}
       </p>
     </form>
   );

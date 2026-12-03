@@ -182,6 +182,7 @@ export function SalesChart({
                     height={plotHeight}
                     fill="transparent"
                     tabIndex={0}
+                    role="img"
                     aria-label={`${p.label}: ${formatMoney(p.netCents)}, ${p.orders} orders`}
                     className="outline-none focus-visible:stroke-ring focus-visible:stroke-2"
                     onPointerEnter={() => setActive(i)}

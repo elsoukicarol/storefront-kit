@@ -266,8 +266,13 @@ function ZoneForm({ zone, onDone }: { zone: ShippingZoneRow | null; onDone: () =
             placeholder="e.g. Domestic, Europe"
             onChange={(e) => setName(e.target.value)}
             aria-invalid={!!errors.name}
+            aria-describedby={errors.name ? `${id}-name-error` : undefined}
           />
-          {errors.name && <p className="text-sm text-destructive">{errors.name}</p>}
+          {errors.name && (
+            <p id={`${id}-name-error`} className="text-sm text-destructive">
+              {errors.name}
+            </p>
+          )}
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor={`${id}-areas`}>Countries and regions</Label>
@@ -278,13 +283,19 @@ function ZoneForm({ zone, onDone }: { zone: ShippingZoneRow | null; onDone: () =
             placeholder="US, CA or DE, FR, IT, US-CA"
             onChange={(e) => setAreas(e.target.value)}
             aria-invalid={!!errors.areas}
-            aria-describedby={`${id}-areas-help`}
+            aria-describedby={
+              errors.areas ? `${id}-areas-help ${id}-areas-error` : `${id}-areas-help`
+            }
           />
           <p id={`${id}-areas-help`} className="text-xs text-muted-foreground">
             Two-letter country codes (US, GB, DE) or US/Canadian/Australian states (US-CA, CA-ON),
             separated by commas.
           </p>
-          {errors.areas && <p className="text-sm text-destructive">{errors.areas}</p>}
+          {errors.areas && (
+            <p id={`${id}-areas-error`} className="text-sm text-destructive">
+              {errors.areas}
+            </p>
+          )}
         </div>
         {errors.form && <p className="text-sm text-destructive">{errors.form}</p>}
       </form>
@@ -360,8 +371,13 @@ function RateForm({
               placeholder="e.g. Standard (3–5 days)"
               onChange={(e) => set({ name: e.target.value })}
               aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? `${id}-name-error` : undefined}
             />
-            {errors.name && <p className="text-sm text-destructive">{errors.name}</p>}
+            {errors.name && (
+              <p id={`${id}-name-error`} className="text-sm text-destructive">
+                {errors.name}
+              </p>
+            )}
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor={`${id}-type`}>Type</Label>
@@ -410,8 +426,13 @@ function RateForm({
                 defaultValue={form.maxValue === null ? "" : form.maxValue / 1000}
                 onChange={(e) => set({ maxValue: grams(e.target.value) })}
                 aria-invalid={!!errors.maxValue}
+                aria-describedby={errors.maxValue ? `${id}-maxValue-error` : undefined}
               />
-              {errors.maxValue && <p className="text-sm text-destructive">{errors.maxValue}</p>}
+              {errors.maxValue && (
+                <p id={`${id}-maxValue-error`} className="text-sm text-destructive">
+                  {errors.maxValue}
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -436,8 +457,13 @@ function RateForm({
                 value={form.maxValue}
                 onChange={(cents) => set({ maxValue: cents })}
                 aria-invalid={!!errors.maxValue}
+                aria-describedby={errors.maxValue ? `${id}-maxValue-error` : undefined}
               />
-              {errors.maxValue && <p className="text-sm text-destructive">{errors.maxValue}</p>}
+              {errors.maxValue && (
+                <p id={`${id}-maxValue-error`} className="text-sm text-destructive">
+                  {errors.maxValue}
+                </p>
+              )}
             </div>
           </div>
         )}

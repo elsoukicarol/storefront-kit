@@ -66,7 +66,7 @@ async function Reviews({ searchParams }: PageProps<"/admin/reviews">) {
               aria-current={current ? "page" : undefined}
               className={cn(
                 "rounded-full border px-3 py-1 text-sm hover:bg-muted",
-                current && "border-primary bg-primary/10 text-primary",
+                current && "border-primary bg-primary/10 text-primary-text",
               )}
             >
               {q.label}

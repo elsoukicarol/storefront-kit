@@ -195,9 +195,10 @@ export function BrandEditor({
     props: React.ComponentProps<typeof Input> = {},
   ) => (
     <Field label={label} error={errors[path]}>
-      {(id) => (
+      {(id, describedBy) => (
         <Input
           id={id}
+          aria-describedby={describedBy}
           value={value ?? ""}
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={!!errors[path]}
@@ -258,7 +259,7 @@ export function BrandEditor({
           <div className="grid gap-4 p-4 sm:grid-cols-2">
             {COLOR_FIELDS.map((c) => (
               <Field key={c.key} label={c.label} error={errors[`colors.${c.key}`]}>
-                {(id) => (
+                {(id, describedBy) => (
                   <div className="grid gap-1">
                     <div className="flex gap-2">
                       <input
@@ -274,6 +275,7 @@ export function BrandEditor({
                       />
                       <Input
                         id={id}
+                        aria-describedby={describedBy}
                         value={form.colors[c.key]}
                         maxLength={7}
                         className="font-mono"
@@ -315,9 +317,10 @@ export function BrandEditor({
           <div className="grid gap-4 p-4 sm:grid-cols-2">
             {(["heading", "body"] as const).map((k) => (
               <Field key={k} label={k === "heading" ? "Heading font" : "Body font"}>
-                {(id) => (
+                {(id, describedBy) => (
                   <select
                     id={id}
+                    aria-describedby={describedBy}
                     className={SELECT}
                     value={form.fonts[k]}
                     onChange={(e) => setIn("fonts", { [k]: e.target.value as FontKey })}
@@ -339,9 +342,10 @@ export function BrandEditor({
               label={`Corner roundness (${form.radius.toFixed(2)} rem)`}
               className="sm:col-span-2"
             >
-              {(id) => (
+              {(id, describedBy) => (
                 <input
                   id={id}
+                  aria-describedby={describedBy}
                   type="range"
                   min={0}
                   max={1.5}
@@ -402,9 +406,10 @@ export function BrandEditor({
               error={errors["contact.address"]}
               className="sm:col-span-2"
             >
-              {(id) => (
+              {(id, describedBy) => (
                 <Textarea
                   id={id}
+                  aria-describedby={describedBy}
                   rows={2}
                   value={form.contact.address ?? ""}
                   onChange={(e) => setIn("contact", { address: e.target.value })}
@@ -445,9 +450,10 @@ export function BrandEditor({
               (v) => setIn("seo", { titleTemplate: v }),
             )}
             <Field label="Description" error={errors["seo.description"]}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Textarea
                   id={id}
+                  aria-describedby={describedBy}
                   rows={3}
                   maxLength={300}
                   value={form.seo.description}

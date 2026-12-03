@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { contrastRatio, hexToRgb, mix, readableOn, relativeLuminance, rgbToHex } from "./color";
+import {
+  contrastRatio,
+  hexToRgb,
+  mix,
+  readableOn,
+  readableTint,
+  relativeLuminance,
+  rgbToHex,
+} from "./color";
 
 describe("color helpers", () => {
   it("round-trips hex and rgb", () => {
@@ -37,5 +45,28 @@ describe("color helpers", () => {
     const pick = readableOn("#808080", "#999999", "#666666");
     expect(["#000000", "#ffffff"]).toContain(pick);
     expect(contrastRatio(pick, "#808080")).toBeGreaterThan(4.5);
+  });
+});
+
+describe("readableTint", () => {
+  it("keeps a color that is already readable", () => {
+    expect(readableTint("#1d4ed8", "#ffffff", "#111111")).toBe("#1d4ed8");
+  });
+
+  it("darkens a light brand color just enough for AA text on a light page", () => {
+    const tint = readableTint("#3b82f6", "#ffffff", "#111111");
+    expect(contrastRatio(tint, "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(tint, "#ffffff")).toBeLessThan(4.8);
+  });
+
+  it("lightens toward the text color on a dark page", () => {
+    const tint = readableTint("#1e3a8a", "#0a0a0a", "#fafafa");
+    expect(contrastRatio(tint, "#0a0a0a")).toBeGreaterThanOrEqual(4.5);
+    expect(relativeLuminance(tint)).toBeGreaterThan(relativeLuminance("#1e3a8a"));
+  });
+
+  it("falls back to black or white when the brand text color itself fails", () => {
+    const tint = readableTint("#ffff00", "#ffffff", "#dddddd");
+    expect(contrastRatio(tint, "#ffffff")).toBeGreaterThanOrEqual(4.5);
   });
 });
