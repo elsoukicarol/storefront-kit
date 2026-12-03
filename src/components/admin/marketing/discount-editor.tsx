@@ -6,6 +6,7 @@ import { useId, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
+import { useResetForm } from "@/components/admin/fresh-form";
 import { Field, SearchPicker, SELECT } from "@/components/admin/form-fields";
 import { Checkbox } from "@/components/admin/orders/order-actions";
 import { Panel } from "@/components/admin/page";
@@ -73,6 +74,7 @@ export function DiscountEditor({
   collections: { id: string; title: string }[];
 }) {
   const router = useRouter();
+  const resetForm = useResetForm();
   const formId = useId();
   const [d, setD] = useState(initial);
   const [percentText, setPercentText] = useState(
@@ -159,7 +161,12 @@ export function DiscountEditor({
       }
       setErrors({});
       toast.success(d.id ? "Discount saved." : "Discount created.");
-      if (!d.id) router.push(`/admin/discounts/${r.data.id}`);
+      if (!d.id) {
+        startTransition(() => {
+          resetForm();
+          router.push(`/admin/discounts/${r.data.id}`);
+        });
+      }
     });
   }
 

@@ -63,6 +63,71 @@ test.describe("dashboard", () => {
     await expect(page.getByRole("heading", { name: "Pages" })).toHaveCount(0);
   });
 
+  test("shows customers, refunds, categories and top customers", async ({ page }) => {
+    await signIn(page, "owner@example.com");
+    await page.goto("/admin?range=90d");
+    const numbers = page.getByRole("region", { name: "Key numbers" });
+    await expect(numbers).toContainText(/\d+ new, \d+ returning/);
+    await expect(numbers).toContainText("Refunds");
+    await expect(page.getByRole("list", { name: "Sales by category" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Top customers" })).toBeVisible();
+  });
+
+  test("charts today by the hour and switches to orders", async ({ page }) => {
+    await signIn(page, "owner@example.com");
+    await page.goto("/admin");
+    await page
+      .getByRole("navigation", { name: "Date range" })
+      .getByRole("link", { name: "Today" })
+      .click();
+    await expect(page).toHaveURL(/range=today/);
+    await expect(page.getByRole("region", { name: "Key numbers" })).toContainText("vs yesterday");
+    await page.getByRole("button", { name: "Orders", exact: true }).click();
+    await expect(page.getByRole("img", { name: /column chart of orders/i })).toBeVisible();
+    await page.getByText("Show as table").click();
+    await expect(page.getByRole("columnheader", { name: "Hour (UTC)" })).toBeVisible();
+    await expect(page.getByRole("row")).toHaveCount(25); // header + 24 hours
+  });
+
+  test("picks a custom range and exports it", async ({ page }) => {
+    await signIn(page, "owner@example.com");
+    await page.goto("/admin");
+    await page.getByText("Custom", { exact: true }).click();
+    const form = page.getByRole("form", { name: "Custom date range" });
+    await form.getByLabel("From").fill("2026-01-05");
+    await form.getByLabel("To").fill("2026-01-11");
+    await form.getByRole("button", { name: "Apply" }).click();
+    await expect(page).toHaveURL(/range=custom&from=2026-01-05&to=2026-01-11/);
+    await expect(page.getByRole("region", { name: "Key numbers" })).toContainText(
+      "vs previous 7 days",
+    );
+    // Every report exports the same range.
+    const query = "range=custom&from=2026-01-05&to=2026-01-11";
+    const sales = await page.request.get(`/api/admin/reports/sales?${query}`);
+    expect((await sales.text()).trim().split(/\r?\n/)).toHaveLength(8);
+    for (const [report, header] of [
+      ["products", "product_id,product,units_sold,sales_USD"],
+      ["categories", "category_id,category,units_sold,sales_USD"],
+      ["customers", "customer_id,name,email,orders,spent_USD"],
+    ]) {
+      const response = await page.request.get(`/api/admin/reports/${report}?${query}`);
+      expect(response.status()).toBe(200);
+      expect(response.headers()["content-disposition"]).toContain(
+        `${report}-2026-01-05_2026-01-11.csv`,
+      );
+      expect((await response.text()).split(/\r?\n/)[0]!.replace(/^\uFEFF/, "")).toBe(header);
+    }
+    expect((await page.request.get("/api/admin/reports/nope")).status()).toBe(404);
+  });
+
+  test("says so when a custom range isn't valid", async ({ page }) => {
+    await signIn(page, "owner@example.com");
+    await page.goto("/admin?range=custom&from=2026-02-10&to=2026-02-01");
+    await expect(page.getByRole("alert").filter({ hasText: "date range" })).toContainText(
+      "That date range isn't valid",
+    );
+  });
+
   test("the onboarding checklist can be hidden", async ({ page }, info) => {
     desktopOnly(info);
     await withDb((db) => db.query(`UPDATE "StoreSettings" SET "onboardingDismissedAt" = NULL`));

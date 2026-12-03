@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { FreshForm } from "@/components/admin/fresh-form";
 import { ProductEditor } from "@/components/admin/products/editor/product-editor";
 import { Skeleton } from "@/components/ui/skeleton";
 import { can } from "@/lib/permissions/permissions";
@@ -19,43 +20,45 @@ async function NewProduct() {
     getBrand(),
   ]);
   return (
-    <ProductEditor
-      initial={{
-        id: null,
-        title: "",
-        slug: "",
-        descriptionHtml: "",
-        status: "DRAFT",
-        publishAt: null,
-        categoryId: null,
-        collectionIds: [],
-        tags: [],
-        seoTitle: "",
-        seoDescription: "",
-        lowStockThreshold: 5,
-        allowBackorder: false,
-        options: [],
-        variants: [
-          {
-            optionValues: {},
-            sku: "",
-            barcode: "",
-            priceCents: 0,
-            compareAtPriceCents: null,
-            costCents: null,
-            weightGrams: null,
-            stock: 0,
-            imageMediaId: null,
-          },
-        ],
-        images: [],
-      }}
-      categories={categories}
-      collections={collections}
-      currency={brand.currency.base}
-      siteUrl={env().NEXT_PUBLIC_SITE_URL}
-      can={{ delete: can(user.role, "products.delete") }}
-    />
+    <FreshForm>
+      <ProductEditor
+        initial={{
+          id: null,
+          title: "",
+          slug: "",
+          descriptionHtml: "",
+          status: "DRAFT",
+          publishAt: null,
+          categoryId: null,
+          collectionIds: [],
+          tags: [],
+          seoTitle: "",
+          seoDescription: "",
+          lowStockThreshold: 5,
+          allowBackorder: false,
+          options: [],
+          variants: [
+            {
+              optionValues: {},
+              sku: "",
+              barcode: "",
+              priceCents: 0,
+              compareAtPriceCents: null,
+              costCents: null,
+              weightGrams: null,
+              stock: 0,
+              imageMediaId: null,
+            },
+          ],
+          images: [],
+        }}
+        categories={categories}
+        collections={collections}
+        currency={brand.currency.base}
+        siteUrl={env().NEXT_PUBLIC_SITE_URL}
+        can={{ delete: can(user.role, "products.delete") }}
+      />
+    </FreshForm>
   );
 }
 

@@ -437,6 +437,20 @@ backorder) RETURNING stock` (rows locked in a fixed order so concurrent checkout
 - **Days are UTC calendar days** (`src/lib/analytics/range.ts`), so totals don't change
   with the viewer's time zone. "Last 30 days" includes today; it is compared with the 30
   days before. "Last 12 months" is this month and the 11 before it.
+- **Ranges** are presets (`today`, `7d`, `30d`, `90d`, `12m`) or `range=custom&from=…&to=…`
+  (inclusive UTC days, up to two years). Today is charted by the hour and compared with
+  yesterday; custom ranges by day, or by month past 92 days, and compared with the same
+  number of days just before. An invalid custom range falls back to 30 days and says so.
+  Every link and export carries the range (`rangeQuery`).
+- **Customers** are an account, or a lowercased email for guest checkouts. "New" means
+  their first paid order ever falls in the range. **Refunds** on the dashboard are the
+  successful refunds issued in the range (whenever the order was placed), unlike net
+  sales, which subtracts refunds from the orders placed in the range.
+- **Sales by category** rolls subcategories up to their top-level category with a
+  recursive CTE; sales of products without a category (or since deleted) are "No
+  category". Item sales are net of refunded units, tax included, like top products.
+- **CSV exports** (`/api/admin/reports/[report]`: `sales`, `products`, `categories`,
+  `customers`) need `reports.export`; the customer list also needs `customers.export`.
 - **Visitors** (for the conversion rate) are counted without storing anything
   personal. The storefront posts to `/api/visit` once a day per browser (skipped when Do Not
   Track or Global Privacy Control is on), and the server adds 1 to that day's
@@ -466,6 +480,34 @@ backorder) RETURNING stock` (rows locked in a fixed order so concurrent checkout
   defaults in code are used. Order confirmations and cart reminders can't be turned off
   here (cart reminders have their own switch).
 - Admin toasts appear at the top: the sticky save bars sit at the bottom.
+
+## Admin: categories and collections (Phase 5d)
+
+- **Category tree** (`src/lib/catalog/admin.ts`, `src/server/admin/catalog/categories.ts`).
+  A save checks the whole tree (`isValidParent`) so a category can't sit under itself or
+  a descendant; the editor also leaves those out of the parent list. Moving to a new
+  parent puts the category last among its new siblings. Deleting moves its children up
+  to its parent and leaves products uncategorized (`onDelete: SetNull`).
+- **Automatic collections refer to categories by slug.** Renaming a category's slug
+  rewrites those rules in the same transaction; deleting a category a rule uses is
+  refused, naming the collections.
+- **Collections** (`src/server/admin/catalog/collections.ts`). The input is validated for
+  its type, and only what that type uses is stored (products for manual, rules for
+  automatic), so switching back can't revive stale data. Manual product links are
+  replaced whole with their positions. Counts and the rules preview use the same
+  `rulesWhere`/`visibleProductWhere` as the storefront, so "visible to shoppers" matches
+  what shoppers get. A collection a discount targets can't be deleted.
+- **Home page order** is `Collection.homePosition` (null = not featured). Featuring one
+  appends it; the order panel saves the whole featured list and is refused if the set
+  changed since the page loaded.
+- **Ordering UI**: `ReorderList` (native drag and drop plus up/down buttons and a live
+  announcement, so it works with a keyboard and screen readers) and `MoveButtons` (one
+  step at a time through a server action, for long lists like the category tree).
+- Every change calls `updateTag("catalog")`.
+- **"New" forms start blank** (`FreshForm`). With Cache Components, Next keeps visited
+  routes mounted (hidden, in React `<Activity>`) with their state, so going back to
+  `/…/new` showed the last thing created. Editors bump a key on successful create, in the
+  same transition as navigating away.
 
 ## SEO (Phase 6)
 

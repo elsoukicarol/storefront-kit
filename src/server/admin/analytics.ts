@@ -22,16 +22,27 @@ export type SalesSummary = {
   orders: number;
   /** What customers paid (tax and shipping included). */
   grossCents: number;
+  /** Refunded so far on the orders placed in the range. */
   refundedCents: number;
   /** Gross minus refunds. */
   netCents: number;
   /** Gross / orders. */
   averageOrderCents: number;
   visitors: number;
+  /** Distinct customers who ordered in the range (account, or email for guests). */
+  customers: number;
+  /** Of those, how many ordered for the first time. */
+  newCustomers: number;
+  /** Refunds issued in the range, whenever the order was placed. */
+  refundsIssued: number;
+  refundsIssuedCents: number;
 };
 
+/** A customer is their account, or their email when they checked out as a guest. */
+const WHO = Prisma.sql`COALESCE(o."userId", lower(o.email))`;
+
 async function summary(start: Date, end: Date): Promise<SalesSummary> {
-  const [[sales], [traffic]] = await Promise.all([
+  const [[sales], [traffic], [mix], [refunds]] = await Promise.all([
     db.$queryRaw<{ orders: number; gross: number; refunded: number }[]>`
       SELECT COUNT(*)::int AS orders,
              COALESCE(SUM(o."baseTotalCents"), 0)::float8 AS gross,
@@ -41,6 +52,23 @@ async function summary(start: Date, end: Date): Promise<SalesSummary> {
     db.$queryRaw<{ visitors: number }[]>`
       SELECT COALESCE(SUM(visitors), 0)::int AS visitors
       FROM "DailyTraffic" WHERE date >= ${start}::date AND date < ${end}::date`,
+    // New = their first paid order ever falls in the range.
+    db.$queryRaw<{ customers: number; new: number }[]>`
+      WITH buyers AS (
+        SELECT DISTINCT ${WHO} AS who FROM "Order" o WHERE ${SOLD} AND ${inRange(start, end)}
+      ), firsts AS (
+        SELECT ${WHO} AS who, MIN(${PLACED}) AS first FROM "Order" o
+        WHERE ${SOLD} AND ${WHO} IN (SELECT who FROM buyers)
+        GROUP BY 1
+      )
+      SELECT COUNT(*)::int AS customers,
+             COUNT(*) FILTER (WHERE first >= ${start})::int AS new
+      FROM firsts`,
+    db.$queryRaw<{ count: number; cents: number }[]>`
+      SELECT COUNT(*)::int AS count,
+             COALESCE(SUM(ROUND(r."amountCents" / o."exchangeRate")), 0)::float8 AS cents
+      FROM "Refund" r JOIN "Order" o ON o.id = r."orderId"
+      WHERE r.status = 'SUCCEEDED' AND r."createdAt" >= ${start} AND r."createdAt" < ${end}`,
   ]);
   const orders = sales?.orders ?? 0;
   const gross = sales?.gross ?? 0;
@@ -52,11 +80,15 @@ async function summary(start: Date, end: Date): Promise<SalesSummary> {
     netCents: gross - refunded,
     averageOrderCents: orders ? Math.round(gross / orders) : 0,
     visitors: traffic?.visitors ?? 0,
+    customers: mix?.customers ?? 0,
+    newCustomers: mix?.new ?? 0,
+    refundsIssued: refunds?.count ?? 0,
+    refundsIssuedCents: refunds?.cents ?? 0,
   };
 }
 
 export async function salesOverview(bounds: RangeBounds) {
-  const unit = Prisma.raw(bounds.bucket === "month" ? "'month'" : "'day'");
+  const unit = Prisma.raw(`'${bounds.bucket}'`); // "hour" | "day" | "month"
   const [current, previous, sales, traffic] = await Promise.all([
     summary(bounds.start, bounds.end),
     summary(bounds.previousStart, bounds.previousEnd),
@@ -88,8 +120,11 @@ export async function salesOverview(bounds: RangeBounds) {
   };
 }
 
-/** Best sellers in the range, by sales (units net of refunds). */
-export async function topProducts(bounds: RangeBounds, limit = 5) {
+const limitClause = (limit: number | null) =>
+  limit === null ? Prisma.empty : Prisma.sql`LIMIT ${limit}`;
+
+/** Best sellers in the range, by sales (units net of refunds). `null` = all. */
+export async function topProducts(bounds: RangeBounds, limit: number | null = 5) {
   return db.$queryRaw<
     { productId: string | null; title: string; units: number; salesCents: number }[]
   >`
@@ -103,7 +138,62 @@ export async function topProducts(bounds: RangeBounds, limit = 5) {
     GROUP BY i."productId", CASE WHEN i."productId" IS NULL THEN i."productTitle" END
     HAVING SUM(i.quantity - i."refundedQuantity") > 0
     ORDER BY "salesCents" DESC
-    LIMIT ${limit}`;
+    ${limitClause(limit)}`;
+}
+
+/** Item sales net of refunded units, in the base currency (tax included, like the order total). */
+const ITEM_SALES = Prisma.sql`ROUND(i."totalCents" / o."exchangeRate"
+  * (i.quantity - i."refundedQuantity") / NULLIF(i.quantity, 0))`;
+
+/**
+ * Sales by top-level category: a product in "Home › Kitchen" counts toward
+ * "Home". Products without a category (or deleted since) are grouped as null.
+ */
+export async function salesByCategory(bounds: RangeBounds) {
+  return db.$queryRaw<
+    { categoryId: string | null; name: string | null; units: number; salesCents: number }[]
+  >`
+    WITH RECURSIVE roots AS (
+      SELECT id, id AS root FROM "Category" WHERE "parentId" IS NULL
+      UNION ALL
+      SELECT c.id, r.root FROM "Category" c JOIN roots r ON c."parentId" = r.id
+    )
+    SELECT r.root AS "categoryId",
+           MAX(c.name) AS name,
+           SUM(i.quantity - i."refundedQuantity")::int AS units,
+           COALESCE(SUM(${ITEM_SALES}), 0)::float8 AS "salesCents"
+    FROM "OrderItem" i
+    JOIN "Order" o ON o.id = i."orderId"
+    LEFT JOIN "Product" p ON p.id = i."productId"
+    LEFT JOIN roots r ON r.id = p."categoryId"
+    LEFT JOIN "Category" c ON c.id = r.root
+    WHERE ${SOLD} AND ${inRange(bounds.start, bounds.end)}
+    GROUP BY r.root
+    HAVING SUM(i.quantity - i."refundedQuantity") > 0
+    ORDER BY "salesCents" DESC`;
+}
+
+/** Customers who spent the most in the range (net of refunds). `null` = all. */
+export async function topCustomers(bounds: RangeBounds, limit: number | null = 5) {
+  return db.$queryRaw<
+    {
+      userId: string | null;
+      name: string | null;
+      email: string;
+      orders: number;
+      spentCents: number;
+    }[]
+  >`
+    SELECT MAX(o."userId") AS "userId",
+           MAX(u.name) AS name,
+           COALESCE(MAX(u.email), MIN(lower(o.email))) AS email,
+           COUNT(*)::int AS orders,
+           SUM(o."baseTotalCents" - ROUND(o."refundedCents" / o."exchangeRate"))::float8 AS "spentCents"
+    FROM "Order" o LEFT JOIN "User" u ON u.id = o."userId"
+    WHERE ${SOLD} AND ${inRange(bounds.start, bounds.end)}
+    GROUP BY ${WHO}
+    ORDER BY "spentCents" DESC, orders DESC
+    ${limitClause(limit)}`;
 }
 
 /**

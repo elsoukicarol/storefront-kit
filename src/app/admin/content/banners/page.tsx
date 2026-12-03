@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { BannerOrder } from "@/components/admin/content/banner-order";
+import { MoveButtons } from "@/components/admin/move-buttons";
 import { AdminPageHeader, EmptyState, Panel, ToneBadge } from "@/components/admin/page";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,6 +14,7 @@ import {
   BANNER_STATUS_TONE,
   bannerStatus,
 } from "@/lib/content/admin";
+import { moveBannerAction } from "@/server/actions/admin/content";
 import { listBanners } from "@/server/admin/content/service";
 import { requirePermission } from "@/server/auth/session";
 import { getBrand } from "@/server/settings/brand";
@@ -78,7 +79,8 @@ async function Banners() {
                       <ToneBadge tone={BANNER_STATUS_TONE[status]}>
                         {BANNER_STATUS_LABEL[status]}
                       </ToneBadge>
-                      <BannerOrder
+                      <MoveButtons
+                        action={moveBannerAction}
                         id={b.id}
                         title={b.title}
                         first={i === 0}

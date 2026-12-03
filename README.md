@@ -77,6 +77,13 @@ Sign in as `owner@example.com` (password from [Demo data](#demo-data)) and open
   compare-at price, cost, SKU, barcode, weight, starting stock, image), SEO fields and
   scheduled publishing. The table has search, filters, sorting and bulk actions (publish,
   unpublish, archive, change price, add to a collection, set stock, delete).
+- **Categories**: nested categories with a description, image and SEO fields; reorder
+  siblings, move a category under another (it can't go under its own subcategory), and
+  delete (subcategories move up a level; products stay, without a category).
+- **Collections**: hand-picked (search products, drag to reorder) or automatic (rules on
+  tag, price and category, with a live count of what matches), sorted by hand, best
+  selling, newest, price or name. Feature collections on the home page and drag them into
+  order.
 - **Inventory**: stock per variant with low/out-of-stock filters, adjustments with a reason
   (restock, damaged, count correction) and a full history per variant.
 - **CSV import/export**: one row per variant. Every file is checked first and imports are
@@ -107,11 +114,14 @@ Sign in as `owner@example.com` (password from [Demo data](#demo-data)) and open
 - **Reviews**: signed-in customers review products from the product page (marked "Verified
   purchase" when they bought it). Reviews wait for approval; staff publish, hide, reply or
   delete them, one at a time or in bulk. Product ratings update as reviews are published.
-- **Dashboard**: net sales, orders, average order, conversion rate and (for admins) gross
-  profit for the last 7, 30 or 90 days or 12 months, each compared with the period before;
-  a sales chart, best sellers, a to-do list (orders to fulfil, reviews to moderate, low
-  stock) and recent orders. Admins can download daily sales as CSV. New stores get a setup
-  checklist (brand, products, shipping, taxes, payments, a test order) that can be hidden.
+- **Dashboard**: net sales, orders, average order, conversion rate, customers (new and
+  returning), refunds and (for admins) gross profit, for today, the last 7, 30 or 90 days,
+  12 months or any custom dates, each compared with the period before. Charts of sales and
+  orders over time and sales by category; top products and top customers; a to-do list
+  (orders to fulfil, reviews to moderate, low stock) and recent orders. Admins can export
+  every report as CSV (daily sales, products, categories, customers). New stores get a
+  setup checklist (brand, products, shipping, taxes, payments, a test order) that can be
+  hidden.
 - **Content**: pages (rich text, SEO fields, publish/unpublish), home page banners (hero
   slides with images and a promo strip, scheduled with start and end dates), and the
   header and footer menus (two levels, reorder with buttons, link suggestions for pages,
