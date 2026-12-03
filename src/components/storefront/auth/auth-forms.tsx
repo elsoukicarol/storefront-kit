@@ -9,7 +9,7 @@ import {
   SubmitButton,
   TextField,
 } from "@/components/forms/form-fields";
-import { PASSWORD_MIN } from "@/lib/account/schemas";
+import { PASSWORD_MIN } from "@/lib/account/limits";
 import {
   requestPasswordResetAction,
   resetPasswordAction,

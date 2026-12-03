@@ -5,9 +5,9 @@
 import { z } from "zod";
 
 import { COUNTRY_CODES, isKnownRegion, REGIONS } from "./countries";
+import { PASSWORD_MAX, PASSWORD_MIN } from "./limits";
 
-export const PASSWORD_MIN = 10;
-export const PASSWORD_MAX = 128;
+export { PASSWORD_MAX, PASSWORD_MIN };
 
 export const emailSchema = z
   .string()

@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 /**
  * Catalog listing state lives in the URL so filtered pages are shareable,
  * bookmarkable and crawlable:
@@ -38,17 +36,23 @@ export type RawSearchParams = Record<string, string | string[] | undefined>;
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
-const sortSchema = z.enum(SORT_OPTIONS.map((o) => o.value) as [SortOption, ...SortOption[]]);
-const pageSchema = z.coerce.number().int().min(1).max(1000);
-const amountSchema = z.coerce.number().finite().min(0).max(1_000_000);
+// Plain checks rather than zod: the listing controls import this file in the browser.
+const parseSort = (value: string | undefined): SortOption | undefined =>
+  SORT_OPTIONS.find((o) => o.value === value)?.value;
+const parseNumber = (value: string | undefined, min: number, max: number, int = false) => {
+  if (value === undefined || value.trim() === "") return undefined;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < min || n > max || (int && !Number.isInteger(n))) return undefined;
+  return n;
+};
 
 /** Parse untrusted search params. Invalid values are dropped, never thrown. */
 export function parseListingParams(raw: RawSearchParams): ListingParams {
   const q = first(raw.q)?.trim().slice(0, MAX_QUERY_LENGTH) || undefined;
-  const sort = sortSchema.safeParse(first(raw.sort));
-  const page = pageSchema.safeParse(first(raw.page));
-  const min = amountSchema.safeParse(first(raw.min));
-  const max = amountSchema.safeParse(first(raw.max));
+  const sort = parseSort(first(raw.sort));
+  const page = parseNumber(first(raw.page), 1, 1000, true);
+  const minValue = parseNumber(first(raw.min), 0, 1_000_000);
+  const maxValue = parseNumber(first(raw.max), 0, 1_000_000);
 
   const attributes: Record<string, string[]> = {};
   for (const [key, value] of Object.entries(raw)) {
@@ -63,14 +67,12 @@ export function parseListingParams(raw: RawSearchParams): ListingParams {
     }
   }
 
-  const minValue = min.success && first(raw.min) !== "" ? min.data : undefined;
-  const maxValue = max.success && first(raw.max) !== "" ? max.data : undefined;
   const swapped = minValue !== undefined && maxValue !== undefined && minValue > maxValue;
 
   return {
     q,
-    sort: sort.success ? sort.data : undefined,
-    page: page.success ? page.data : 1,
+    sort,
+    page: page ?? 1,
     min: swapped ? maxValue : minValue,
     max: swapped ? minValue : maxValue,
     attributes,

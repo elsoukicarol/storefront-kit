@@ -83,8 +83,7 @@ test.describe("catalog", () => {
     // The product's own price (related products below can cost the same).
     const price = page.getByRole("main").getByTestId("price-amount").first();
     await expect(price).toHaveText("$24.00");
-    await page.getByRole("combobox", { name: "Currency" }).click();
-    await page.getByRole("option", { name: "EUR" }).click();
+    await page.getByRole("combobox", { name: "Currency" }).selectOption("EUR");
     await expect(price).toHaveText("€22.99");
     await page.context().clearCookies();
   });

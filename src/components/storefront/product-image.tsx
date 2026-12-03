@@ -7,6 +7,7 @@ import type { ImageData } from "@/server/catalog/types";
 type ProductImageProps = {
   image: ImageData | null;
   sizes: string;
+  /** Likely the largest thing on screen: load now, ahead of other images. */
   priority?: boolean;
   className?: string;
 };
@@ -22,7 +23,8 @@ export function ProductImage({ image, sizes, priority, className }: ProductImage
       alt={image.alt}
       fill
       sizes={sizes}
-      priority={priority}
+      loading={priority ? "eager" : undefined}
+      fetchPriority={priority ? "high" : undefined}
       // Vector images don't benefit from the image optimizer.
       unoptimized={image.url.endsWith(".svg")}
       className={cn("object-cover", className)}

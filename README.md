@@ -171,6 +171,17 @@ MinIO and other S3-compatible storage).
 - Keyboard: a "Skip to content" link, visible focus, and native radio buttons for choices
   (arrow keys move between them). Animations stop when the device asks for reduced motion.
 
+## Performance
+
+- Pages are partially prerendered: the static part arrives at once and personal or live
+  parts (cart, prices in your currency, stock) stream in.
+- On a throttled mid-range phone, storefront pages paint their main content in about a
+  second, with no layout shift. Each page loads about 220 KB of compressed JavaScript,
+  most of it React and Next.js.
+- Product images are resized for the screen they're shown on, and uploads are cached by
+  browsers and CDNs for a year.
+- To see what's in the JavaScript bundles, run `npx next analyze`.
+
 ## Rebranding
 
 Edit [`brand.config.ts`](brand.config.ts) (name, logo, colors, fonts, radius, currency,

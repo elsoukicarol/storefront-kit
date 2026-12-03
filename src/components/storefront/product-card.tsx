@@ -26,14 +26,14 @@ export function ProductCard({ product, ctx, showRating = true, priority }: Produ
       <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
         <ProductImage
           image={product.image}
-          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+          sizes="(min-width: 1280px) 300px, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
           priority={priority}
           className="transition duration-500 group-hover:scale-[1.03]"
         />
         {product.hoverImage && (
           <ProductImage
             image={{ ...product.hoverImage, alt: "" }}
-            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+            sizes="(min-width: 1280px) 300px, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
             className="opacity-0 transition duration-500 group-hover:opacity-100"
           />
         )}

@@ -73,7 +73,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       <SkipLink />
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 overflow-y-auto border-r bg-background p-4 lg:flex">
         <Link href="/admin" aria-label={`${brand.name} admin home`} className="px-3 pt-1">
-          <BrandLogo brand={brand} className="h-7 w-auto" />
+          <BrandLogo brand={brand} eager className="h-7 w-auto" />
         </Link>
         <Suspense fallback={<NavSkeleton />}>
           <Sidebar />

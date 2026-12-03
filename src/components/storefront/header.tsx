@@ -32,7 +32,7 @@ export async function Header({ brand }: { brand: BrandConfig }) {
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
         <MobileNav links={links} storeName={brand.name} />
         <Link href="/" className="shrink-0" aria-label={`${brand.name} home`}>
-          <BrandLogo brand={brand} priority className="h-8 w-auto" />
+          <BrandLogo brand={brand} eager className="h-8 w-auto" />
         </Link>
 
         <nav aria-label="Main" className="hidden flex-1 lg:block">

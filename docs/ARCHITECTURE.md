@@ -560,6 +560,36 @@ Target: WCAG 2.2 AA, storefront and admin.
 - **`global-error.tsx`** replaces the whole document when the root layout fails. It has
   no app styles, so it uses system colors (`Canvas`/`CanvasText`) and a React `<title>`.
 
+## Performance (Phase 6)
+
+Measured on a production build with a throttled mid-range phone (4× CPU, 1.6 Mbps,
+150 ms RTT): storefront pages have LCP under 1.1 s, under 25 ms of blocking time and no
+layout shift. Every route is partially prerendered: the static shell is served
+immediately and the dynamic parts stream in.
+
+- **Keep zod out of the browser.** Shared files in `src/lib` are imported by client
+  components too, and a module-level `z.object(...)` can't be tree-shaken, so one schema
+  in a shared file ships all of zod (~35 KB compressed) to every page. Schemas for what
+  the browser sends live in their own files (`src/lib/cart/schemas.ts`); constants client
+  forms need live apart from the schemas (`src/lib/account/limits.ts`); and
+  `listing-params.ts` checks its values without zod. Admin editors do validate in the
+  browser with zod, and that's fine there.
+- **Native `<select>`** for the storefront's currency and sort controls: no dropdown
+  library on every page, and phones show their own picker. The Radix `Select` is
+  admin-only.
+- **Images.** `sizes` matches the layout, capped at the content width (1232 px), so wide
+  screens don't download images twice the size they show. Above-the-fold images use
+  `loading="eager"` and, when they are likely the largest thing on screen (hero, main
+  product image, first listing row), `fetchPriority="high"`. `priority` is deprecated in
+  Next 16. Uploads are served with a one-year immutable cache (their keys are unique).
+- **No layout shift while client data loads**: the cart area reserves its loading
+  placeholder's height, so an empty cart doesn't pull the footer up.
+- **Fonts**: every font in the catalog is declared, but with `preload: false` browsers
+  download only the two the brand uses.
+- **Checking bundles**: `npx next analyze` opens Turbopack's analyzer;
+  `next analyze --output --snapshot <name>` then `next analyze export --snapshot <name>`
+  writes JSON Lines you can compare between branches.
+
 ## Versions (pinned at scaffold time)
 
 | Package    | Version  | Note                                                                                                                        |

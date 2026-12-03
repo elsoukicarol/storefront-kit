@@ -8,9 +8,9 @@ import {
   maxQuantityFor,
   mergeCarts,
   normalizeLines,
-  parseGuestLines,
   reconcileLine,
 } from "./cart";
+import { parseGuestLines } from "./schemas";
 
 describe("normalizeLines", () => {
   it("merges duplicates, drops empty lines and clamps quantities", () => {
