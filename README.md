@@ -22,14 +22,15 @@ npm run dev              # http://localhost:3000
 
 ## Scripts
 
-| Script                             | What it does                                                     |
-| ---------------------------------- | ---------------------------------------------------------------- |
-| `npm run dev` / `build` / `start`  | Next.js                                                          |
-| `npm run lint`                     | ESLint + `check:brand` (no hardcoded colors/brand strings in UI) |
-| `npm run typecheck`                | Route type generation + `tsc`                                    |
-| `npm test` / `npm run test:e2e`    | Vitest unit tests / Playwright E2E                               |
-| `npm run db:migrate` / `db:studio` | Prisma migrations / Prisma Studio                                |
-| `npm run ci`                       | Everything CI runs before the build                              |
+| Script                             | What it does                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------ |
+| `npm run dev` / `build` / `start`  | Next.js                                                                        |
+| `npm run lint`                     | ESLint + `check:brand` (no hardcoded colors/brand strings in UI)               |
+| `npm run typecheck`                | Route type generation + `tsc`                                                  |
+| `npm test` / `npm run test:e2e`    | Vitest unit tests / Playwright E2E                                             |
+| `npm run db:migrate` / `db:studio` | Prisma migrations / Prisma Studio                                              |
+| `npm run brand:init`               | Set up a new brand interactively, or apply an example with `-- --example bold` |
+| `npm run ci`                       | Everything CI runs before the build                                            |
 
 ## Demo data
 
@@ -184,7 +185,12 @@ MinIO and other S3-compatible storage).
 
 ## Rebranding
 
-Edit [`brand.config.ts`](brand.config.ts) (name, logo, colors, fonts, radius, currency,
+Run `npm run brand:init` and answer a few questions (name, a starting style, colors,
+fonts, corners, currency, contact email). It writes [`brand.config.ts`](brand.config.ts)
+and can create simple text logos in `public/brand/`. To try one of the
+[example brands](examples/), run `npm run brand:init -- --example minimal` (or `bold`).
+
+You can also edit `brand.config.ts` by hand (name, logo, colors, fonts, radius, currency,
 contact, social, SEO, announcement bar, feature flags) and put assets in `public/brand/`.
 Store owners can change most of it in **Admin → Settings → Brand and theme**; what they
 save is stored in the database and overrides this file, one value at a time. The base

@@ -44,6 +44,13 @@ Other top-level folders: `brand.config.ts`, `content/` (default page copy, seede
   Tailwind palette classes and brand strings in `src/app` and `src/components`.
 - Payment defaults in the config only **seed** the DB. At runtime the
   `PaymentMethodSetting` table is the source of truth.
+- **`npm run brand:init`** (`scripts/brand-init.ts`, logic in `scripts/lib/brand-init.ts`)
+  builds a config from a few answers on top of a starting style, checks it with
+  `brandSchema` and the same contrast checks as the admin, and writes it with Prettier.
+  Answers are read through readline's line iterator, so piped input works (the CLI test
+  drives it that way). `--example <name>` copies `examples/brand-<name>/`. The two
+  examples are type-checked, unit tested (valid, readable, logos present) and included
+  in `check:brand`.
 
 ## Data model highlights
 

@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint && npm run check:brand",
     "check:brand": "tsx scripts/check-brand-literals.ts",
+    "brand:init": "tsx scripts/brand-init.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
