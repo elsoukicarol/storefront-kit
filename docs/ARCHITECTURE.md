@@ -467,6 +467,26 @@ backorder) RETURNING stock` (rows locked in a fixed order so concurrent checkout
   here (cart reminders have their own switch).
 - Admin toasts appear at the top: the sticky save bars sit at the bottom.
 
+## SEO (Phase 6)
+
+- **Structured data** is built by pure functions in `src/lib/seo/json-ld.ts` and rendered
+  by `<JsonLd>`. Prices are in the base currency (crawlers have no currency cookie); a
+  product has one `Offer` per variant (`?variant=` URLs), with availability from stock and
+  the backorder setting. Ratings are only included while reviews are switched on. The JSON
+  is escaped (`<`, `>`, `&`, U+2028/9) so product or review text can't close the script tag.
+- **`openGraph` is set whole on every page** (`openGraphFor` in `src/server/seo/metadata.ts`).
+  Next replaces a parent's `openGraph` object instead of merging it, so a page that set only
+  its title would lose the site name and image. SVG images are skipped (social networks
+  don't render them) in favour of the generated `/og` card.
+- **Listings**: each page of a plain listing is its own canonical URL (`?page=2`), so
+  products deep in a category stay discoverable; any filter, sort or search makes the view
+  `noindex, follow` with the unfiltered page as canonical (`listingSeo`).
+- **Sitemaps** use `generateSitemaps`, split by `PRODUCTS_PER_SITEMAP`, ordered by id so a
+  product stays in the same file. Next doesn't write a sitemap index, so `robots.txt`
+  lists every file. Both are cached under the catalog/content tags.
+- Next 16 streams metadata into the body for ordinary browsers and blocks for crawlers
+  (by user agent), so crawlers always get it in `<head>`. E2E tests wait for it.
+
 ## Versions (pinned at scaffold time)
 
 | Package    | Version  | Note                                                                                                                        |

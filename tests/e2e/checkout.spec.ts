@@ -56,7 +56,21 @@ async function movements(orderId: string) {
   });
 }
 
+/** Seeded products these tests buy; every run uses some up. */
+const PURCHASED = ["enamel-camp-mug", "greeting-card-set", "packing-cubes", "brass-pen"];
+
 test.describe("checkout", () => {
+  // Only ever raises stock, so tests running alongside aren't affected.
+  test.beforeAll(async () => {
+    await withDb((db) =>
+      db.query(
+        `UPDATE "ProductVariant" SET stock = 50
+         WHERE stock < 50 AND "productId" IN (SELECT id FROM "Product" WHERE slug = ANY($1))`,
+        [PURCHASED],
+      ),
+    );
+  });
+
   test("guest pays with a discount code and gets a confirmed order", async ({ page }) => {
     const user = uniqueUser("checkout");
     await setClientIp(page, user.ip);

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { Breadcrumbs } from "@/components/storefront/page-header";
 import { getPage } from "@/server/catalog/queries";
+import { openGraphFor } from "@/server/seo/metadata";
 
 export async function generateMetadata({ params }: PageProps<"/pages/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -13,6 +14,12 @@ export async function generateMetadata({ params }: PageProps<"/pages/[slug]">): 
     title: page.seoTitle ?? page.title,
     description: page.seoDescription ?? undefined,
     alternates: { canonical: `/pages/${page.slug}` },
+    openGraph: await openGraphFor({
+      type: "article",
+      title: page.seoTitle ?? page.title,
+      description: page.seoDescription,
+      url: `/pages/${page.slug}`,
+    }),
   };
 }
 
