@@ -11,19 +11,21 @@ import { Suspense } from "react";
 
 import { cn } from "cn";
 
+import { RangePicker } from "@/components/admin/dashboard/range-picker";
 import { SalesChart } from "@/components/admin/dashboard/sales-chart";
 import { OnboardingChecklist } from "@/components/admin/dashboard/onboarding";
 import { AdminPageHeader, EmptyState, Panel, ToneBadge } from "@/components/admin/page";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  ANALYTICS_RANGE_LABEL,
-  ANALYTICS_RANGES,
   change,
   conversionRate,
+  DEFAULT_RANGE,
+  foldTail,
   parseRange,
   rangeBounds,
-  type AnalyticsRange,
+  rangeLabel,
+  rangeQuery,
 } from "@/lib/analytics/range";
 import { formatMoney } from "@/lib/money/money";
 import { formatOrderNumber } from "@/lib/orders/format";
@@ -33,7 +35,9 @@ import {
   attentionCounts,
   grossProfit,
   recentOrders,
+  salesByCategory,
   salesOverview,
+  topCustomers,
   topProducts,
 } from "@/server/admin/analytics";
 import { inventorySummary } from "@/server/admin/inventory/queries";
@@ -85,16 +89,78 @@ function Tile({
   );
 }
 
+/** Ranked values as horizontal bars, each labelled with its value (one series, no legend). */
+function BarList({
+  rows,
+  format,
+  label,
+}: {
+  rows: { key: string; label: React.ReactNode; value: number; note?: string }[];
+  format: (value: number) => string;
+  label: string;
+}) {
+  const max = Math.max(...rows.map((r) => r.value), 0);
+  return (
+    <ol aria-label={label} className="grid gap-3 p-4 text-sm">
+      {rows.map((r) => (
+        <li key={r.key} className="grid gap-1">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="min-w-0 truncate">{r.label}</span>
+            <span className="shrink-0 tabular-nums">
+              {format(r.value)}
+              {r.note && <span className="ml-1 text-xs text-muted-foreground">{r.note}</span>}
+            </span>
+          </div>
+          <div className="h-2 rounded-sm bg-muted" aria-hidden>
+            <div
+              className="h-full rounded-sm bg-primary"
+              style={{ width: `${max > 0 ? Math.max(1, (r.value / max) * 100) : 0}%` }}
+            />
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function CsvLink({ report, query }: { report: string; query: string }) {
+  return (
+    <Button asChild variant="ghost" size="sm">
+      <a href={`/api/admin/reports/${report}${query ? `?${query}` : ""}`} download>
+        <DownloadIcon /> CSV
+      </a>
+    </Button>
+  );
+}
+
 async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const user = await requirePermission("dashboard.view", "/admin");
   const sp = await searchParams;
-  const range: AnalyticsRange = parseRange(sp.range);
-  const bounds = rangeBounds(range, new Date());
+  const parsed = parseRange(sp);
+  const range = parsed ?? DEFAULT_RANGE;
+  const now = new Date();
+  const bounds = rangeBounds(range, now);
   const showProfit = can(user.role, "analytics.viewProfit");
-  const [brand, overview, top, profit, todo, stock, products, recent, prefix] = await Promise.all([
+  const showCustomers = can(user.role, "customers.read");
+  const canExport = can(user.role, "reports.export");
+  const [
+    brand,
+    overview,
+    top,
+    categories,
+    customers,
+    profit,
+    todo,
+    stock,
+    products,
+    recent,
+    prefix,
+  ] = await Promise.all([
     getBrand(),
     salesOverview(bounds),
     topProducts(bounds),
+    salesByCategory(bounds),
+    showCustomers ? topCustomers(bounds) : [],
     showProfit ? grossProfit(bounds) : null,
     attentionCounts(),
     inventorySummary(),
@@ -106,7 +172,21 @@ async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const locale = brand.currency.locale;
   const money = (cents: number) => formatMoney(Math.round(cents), base, locale);
   const { current, previous } = overview;
-  const compareLabel = `vs previous ${range === "12m" ? "12 months" : `${Number.parseInt(range, 10)} days`}`;
+  const { compareLabel } = bounds;
+  const label = rangeLabel(range, locale);
+  const query = rangeQuery(range);
+  const returning = current.customers - current.newCustomers;
+  const categoryRows = foldTail(
+    categories.map((c) => ({
+      key: c.categoryId ?? "none",
+      label: c.name ?? "No category",
+      value: c.salesCents,
+    })),
+    6,
+    (r) => r.value,
+    (value, count) => ({ key: "other", label: `Other (${count} categories)`, value }),
+  );
+  const categoryTotal = categories.reduce((n, c) => n + c.salesCents, 0);
   const rate = conversionRate(current.orders, current.visitors);
   const previousRate = conversionRate(previous.orders, previous.visitors);
   const percent = (v: number) =>
@@ -115,7 +195,9 @@ async function Dashboard({ searchParams }: PageProps<"/admin">) {
     locale,
     bounds.bucket === "month"
       ? { month: "short", year: "2-digit", timeZone: "UTC" }
-      : { month: "short", day: "numeric", timeZone: "UTC" },
+      : bounds.bucket === "hour"
+        ? { hour: "numeric", minute: "2-digit", timeZone: "UTC" }
+        : { month: "short", day: "numeric", timeZone: "UTC" },
   );
   const todos = [
     {
@@ -158,36 +240,24 @@ async function Dashboard({ searchParams }: PageProps<"/admin">) {
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-6">
-      <nav aria-label="Date range" className="flex flex-wrap items-center gap-2">
-        {ANALYTICS_RANGES.map((r) => (
-          <Link
-            key={r}
-            href={r === "30d" ? "/admin" : `/admin?range=${r}`}
-            aria-current={r === range ? "page" : undefined}
-            className={cn(
-              "rounded-full border px-3 py-1 text-sm hover:bg-muted",
-              r === range && "border-primary bg-primary/10 text-primary",
-            )}
-          >
-            {ANALYTICS_RANGE_LABEL[r]}
-          </Link>
-        ))}
-        {can(user.role, "reports.export") && (
-          <Button asChild variant="ghost" size="sm" className="ml-auto">
-            <a href={`/api/admin/reports/sales?range=${range}`} download>
+      {parsed === null && (
+        <p role="alert" className="rounded-md border px-3 py-2 text-sm">
+          That date range isn&apos;t valid (it must end after it starts and span at most two years).
+          Showing the last 30 days.
+        </p>
+      )}
+      <RangePicker range={range} today={now.toISOString().slice(0, 10)}>
+        {canExport && (
+          <Button asChild variant="ghost" size="sm">
+            <a href={`/api/admin/reports/sales${query ? `?${query}` : ""}`} download>
               <DownloadIcon /> Daily sales CSV
             </a>
           </Button>
         )}
-      </nav>
+      </RangePicker>
 
       <section aria-label="Key numbers">
-        <dl
-          className={cn(
-            "grid gap-4 sm:grid-cols-2",
-            showProfit ? "lg:grid-cols-5" : "lg:grid-cols-4",
-          )}
-        >
+        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Tile
             label="Net sales"
             value={money(current.netCents)}
@@ -213,6 +283,31 @@ async function Dashboard({ searchParams }: PageProps<"/admin">) {
             compareLabel={compareLabel}
             note={`${current.visitors.toLocaleString(locale)} visitors`}
           />
+          <Tile
+            label="Customers"
+            value={current.customers.toLocaleString(locale)}
+            delta={change(current.customers, previous.customers)}
+            compareLabel={compareLabel}
+            note={`${current.newCustomers.toLocaleString(locale)} new, ${returning.toLocaleString(locale)} returning`}
+          />
+          <Tile
+            label="New customers"
+            value={current.newCustomers.toLocaleString(locale)}
+            delta={change(current.newCustomers, previous.newCustomers)}
+            compareLabel={compareLabel}
+            note={
+              current.customers > 0
+                ? `${percent(current.newCustomers / current.customers)} of customers`
+                : undefined
+            }
+          />
+          <Tile
+            label="Refunds"
+            value={money(current.refundsIssuedCents)}
+            delta={change(current.refundsIssuedCents, previous.refundsIssuedCents)}
+            compareLabel={compareLabel}
+            note={`${current.refundsIssued.toLocaleString(locale)} issued in this period`}
+          />
           {profit && (
             <Tile
               label="Gross profit"
@@ -233,13 +328,17 @@ async function Dashboard({ searchParams }: PageProps<"/admin">) {
       </section>
 
       <Panel
-        title="Net sales"
-        description={`${ANALYTICS_RANGE_LABEL[range]}, after refunds, in ${base}. Days are UTC.`}
+        title="Sales over time"
+        description={`${label}, net of refunds, in ${base}. ${bounds.bucket === "hour" ? "Hours" : "Days"} are UTC.`}
       >
         <div className="p-4">
           <SalesChart
             currency={base}
             locale={locale}
+            showVisitors={bounds.bucket !== "hour"}
+            dateHeading={
+              bounds.bucket === "hour" ? "Hour (UTC)" : bounds.bucket === "month" ? "Month" : "Date"
+            }
             points={overview.series.map((p) => ({
               bucket: p.bucket.toISOString(),
               label: bucketLabel.format(p.bucket),
@@ -252,7 +351,11 @@ async function Dashboard({ searchParams }: PageProps<"/admin">) {
       </Panel>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Panel title="Top products" description={ANALYTICS_RANGE_LABEL[range]}>
+        <Panel
+          title="Top products"
+          description={label}
+          actions={canExport && <CsvLink report="products" query={query} />}
+        >
           {top.length === 0 ? (
             <EmptyState title="No sales yet" description="Best sellers show up here." />
           ) : (
@@ -279,6 +382,65 @@ async function Dashboard({ searchParams }: PageProps<"/admin">) {
             </ol>
           )}
         </Panel>
+
+        <Panel
+          title="Sales by category"
+          description={`${label}. Subcategories count toward their top-level category.`}
+          actions={canExport && <CsvLink report="categories" query={query} />}
+        >
+          {categoryRows.length === 0 ? (
+            <EmptyState title="No sales yet" description="Sales per category show up here." />
+          ) : (
+            <BarList
+              label="Sales by category"
+              rows={categoryRows.map((r) => ({
+                ...r,
+                note: categoryTotal > 0 ? percent(r.value / categoryTotal) : undefined,
+              }))}
+              format={money}
+            />
+          )}
+        </Panel>
+
+        {showCustomers && (
+          <Panel
+            title="Top customers"
+            description={label}
+            actions={
+              canExport &&
+              can(user.role, "customers.export") && <CsvLink report="customers" query={query} />
+            }
+          >
+            {customers.length === 0 ? (
+              <EmptyState title="No sales yet" description="Your best customers show up here." />
+            ) : (
+              <ol className="divide-y text-sm">
+                {customers.map((c, i) => (
+                  <li key={c.userId ?? c.email} className="flex items-center gap-3 px-4 py-2">
+                    <span className="w-4 text-muted-foreground">{i + 1}</span>
+                    <span className="min-w-0 flex-1">
+                      {c.userId ? (
+                        <Link
+                          href={`/admin/customers/${c.userId}`}
+                          className="block truncate hover:underline"
+                        >
+                          {c.name ?? c.email}
+                        </Link>
+                      ) : (
+                        <span className="block truncate">{c.email}</span>
+                      )}
+                      <span className="block text-xs text-muted-foreground">
+                        {c.orders} order{c.orders === 1 ? "" : "s"}
+                        {c.userId ? "" : " · guest"}
+                      </span>
+                    </span>
+                    <span className="tabular-nums">{money(c.spentCents)}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Panel>
+        )}
 
         <Panel title="To do">
           <ul className="divide-y text-sm">
