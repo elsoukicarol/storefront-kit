@@ -6,8 +6,10 @@ import {
   FilePenLineIcon,
   FileTextIcon,
   FileUpIcon,
+  FolderTreeIcon,
   GalleryHorizontalIcon,
   HistoryIcon,
+  LayersIcon,
   LayoutDashboardIcon,
   MailIcon,
   MailsIcon,
@@ -46,6 +48,8 @@ const ICONS = {
   banners: GalleryHorizontalIcon,
   navigation: MenuIcon,
   emails: MailsIcon,
+  categories: FolderTreeIcon,
+  collections: LayersIcon,
 } as const;
 
 export function AdminNavLinks({

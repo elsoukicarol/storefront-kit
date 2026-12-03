@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { FreshForm } from "@/components/admin/fresh-form";
 import { BannerEditor } from "@/components/admin/content/banner-editor";
 import { AdminPageHeader } from "@/components/admin/page";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,21 +12,23 @@ export const metadata: Metadata = { title: "Add banner" };
 async function NewBanner() {
   await requirePermission("content.manage", "/admin/content/banners/new");
   return (
-    <BannerEditor
-      initial={{
-        id: null,
-        placement: "hero",
-        title: "",
-        subtitle: "",
-        ctaLabel: "",
-        ctaHref: "",
-        imageUrl: null,
-        mobileImageUrl: null,
-        isActive: true,
-        startsAt: null,
-        endsAt: null,
-      }}
-    />
+    <FreshForm>
+      <BannerEditor
+        initial={{
+          id: null,
+          placement: "hero",
+          title: "",
+          subtitle: "",
+          ctaLabel: "",
+          ctaHref: "",
+          imageUrl: null,
+          mobileImageUrl: null,
+          isActive: true,
+          startsAt: null,
+          endsAt: null,
+        }}
+      />
+    </FreshForm>
   );
 }
 

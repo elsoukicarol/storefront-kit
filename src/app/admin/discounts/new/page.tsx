@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { FreshForm } from "@/components/admin/fresh-form";
 import { DiscountEditor } from "@/components/admin/marketing/discount-editor";
 import { AdminPageHeader } from "@/components/admin/page";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,32 +15,34 @@ async function NewDiscount() {
   await requirePermission("marketing.manage", "/admin/discounts/new");
   const [brand, collections] = await Promise.all([getBrand(), discountCollectionOptions()]);
   return (
-    <DiscountEditor
-      currency={brand.currency.base}
-      locale={brand.currency.locale}
-      collections={collections}
-      initial={{
-        id: null,
-        title: "",
-        method: "CODE",
-        code: "",
-        type: "PERCENTAGE",
-        value: null,
-        target: "ALL",
-        products: [],
-        collectionIds: [],
-        minSubtotalCents: null,
-        usageLimit: null,
-        perCustomerLimit: null,
-        buyQuantity: null,
-        getQuantity: null,
-        getDiscountBps: null,
-        combinesWithOthers: false,
-        startsAt: new Date().toISOString(),
-        endsAt: null,
-        isActive: true,
-      }}
-    />
+    <FreshForm>
+      <DiscountEditor
+        currency={brand.currency.base}
+        locale={brand.currency.locale}
+        collections={collections}
+        initial={{
+          id: null,
+          title: "",
+          method: "CODE",
+          code: "",
+          type: "PERCENTAGE",
+          value: null,
+          target: "ALL",
+          products: [],
+          collectionIds: [],
+          minSubtotalCents: null,
+          usageLimit: null,
+          perCustomerLimit: null,
+          buyQuantity: null,
+          getQuantity: null,
+          getDiscountBps: null,
+          combinesWithOthers: false,
+          startsAt: new Date().toISOString(),
+          endsAt: null,
+          isActive: true,
+        }}
+      />
+    </FreshForm>
   );
 }
 

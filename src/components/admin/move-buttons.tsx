@@ -5,23 +5,26 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { moveBannerAction } from "@/server/actions/admin/content";
+import type { ActionResult } from "@/server/admin/action";
 
-export function BannerOrder({
+/** Up/down buttons that call a server action, for lists ordered on the server. */
+export function MoveButtons({
   id,
   title,
   first,
   last,
+  action,
 }: {
   id: string;
   title: string;
   first: boolean;
   last: boolean;
+  action: (id: string, direction: "up" | "down") => Promise<ActionResult>;
 }) {
   const [pending, startTransition] = useTransition();
   const move = (direction: "up" | "down") =>
     startTransition(async () => {
-      const r = await moveBannerAction(id, direction);
+      const r = await action(id, direction);
       if (!r.ok) toast.error(r.error);
     });
   return (

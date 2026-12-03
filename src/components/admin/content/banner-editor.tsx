@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
+import { useResetForm } from "@/components/admin/fresh-form";
 import { Field, SELECT } from "@/components/admin/form-fields";
 import { ImageField } from "@/components/admin/content/image-field";
 import { Checkbox } from "@/components/admin/orders/order-actions";
@@ -83,6 +84,7 @@ function BannerPreview({ b }: { b: BannerFormValue }) {
 
 export function BannerEditor({ initial }: { initial: BannerFormValue }) {
   const router = useRouter();
+  const resetForm = useResetForm();
   const [b, setB] = useState(initial);
   const [start, setStart] = useState(toDateTimeLocal(initial.startsAt));
   const [end, setEnd] = useState(toDateTimeLocal(initial.endsAt));
@@ -107,7 +109,12 @@ export function BannerEditor({ initial }: { initial: BannerFormValue }) {
       }
       setErrors({});
       toast.success(b.id ? "Banner saved." : "Banner created.");
-      if (!b.id) router.push(`/admin/content/banners/${r.data.id}`);
+      if (!b.id) {
+        startTransition(() => {
+          resetForm();
+          router.push(`/admin/content/banners/${r.data.id}`);
+        });
+      }
     });
   }
 
