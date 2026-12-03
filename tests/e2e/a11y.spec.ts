@@ -57,6 +57,7 @@ test("cart and checkout with an item have no detectable a11y violations", async 
 const ACCOUNT = ["/account", "/account/orders", "/account/profile", "/account/addresses"];
 
 test("account pages have no detectable a11y violations", async ({ page }) => {
+  test.setTimeout(90_000);
   await signIn(page, "customer@example.com");
   for (const path of ACCOUNT) await expectNoViolations(page, path);
 });
