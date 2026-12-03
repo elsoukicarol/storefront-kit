@@ -98,7 +98,8 @@ already has data. Checkout works without a Stripe account (see
   checkout reminders, review moderation.
 - **Content**: pages, banners, menus and email templates with a live preview.
 - **Settings**: brand and theme (logo, colors, fonts, corners, with a live preview),
-  shipping, tax and payments.
+  shipping, tax, currencies (exchange rates and rounding, with a price preview) and
+  payments.
 - **Staff** with three roles (owner, admin, staff), invitations, and an audit log of
   every change. Header search finds orders, customers and products.
 
@@ -215,9 +216,8 @@ as you type, and a warning appears if text would be hard to read. **Save brand**
 the store immediately; **Reset to defaults** goes back to `brand.config.ts`.
 
 The base currency is the one thing that stays in code, because costs and reports are
-recorded in it. Extra currencies for shoppers (the demo has EUR and GBP) are rows in the
-`Currency` table, each with an exchange rate and a rounding rule; there's no admin screen
-for them yet.
+recorded in it. Other currencies shoppers can choose (the demo has EUR and GBP) are added
+in **Settings → Currencies**, each with an exchange rate and a rounding rule.
 
 ## Deployment
 

@@ -84,6 +84,7 @@ const ADMIN = [
   "/admin/settings/brand",
   "/admin/settings/shipping",
   "/admin/settings/taxes",
+  "/admin/settings/currencies",
   "/admin/settings/payments",
   "/admin/staff",
   "/admin/audit",

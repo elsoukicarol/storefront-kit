@@ -275,10 +275,18 @@ test("owner: change the logo and colors in settings, and the store shows the new
 test("staff: cannot open settings or staff management", async ({ page }) => {
   await signIn(page, "staff@example.com");
   await expect(page).toHaveURL(/\/admin$/);
+  await expect(visible(page.getByRole("heading", { name: "Dashboard" }))).toBeVisible();
   // The admin menu (a sheet on small screens) has no way in.
   const openMenu = page.getByRole("button", { name: "Open admin menu" });
-  if (await openMenu.isVisible()) await openMenu.click();
   const nav = visible(page.getByRole("navigation", { name: "Admin" }));
+  if (await openMenu.isVisible()) {
+    // A click before the page has hydrated does nothing, so retry until the menu opens.
+    await expect(async () => {
+      // Only click while it's closed: a second click would close it again.
+      if (!(await nav.isVisible())) await openMenu.click();
+      await expect(nav).toBeVisible({ timeout: 2_000 });
+    }).toPass();
+  }
   await expect(nav.getByRole("link", { name: "Orders", exact: true })).toBeVisible();
   await expect(nav.locator('a[href^="/admin/settings"], a[href^="/admin/staff"]')).toHaveCount(0);
   if (await openMenu.isVisible()) await page.keyboard.press("Escape");

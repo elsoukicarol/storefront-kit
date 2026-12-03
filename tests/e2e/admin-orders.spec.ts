@@ -320,7 +320,10 @@ test.describe("admin customers", () => {
     const user = uniqueUser("cust");
     cleanup.emails.push(user.email);
     const context = await browser.newContext();
-    await signUp(await context.newPage(), user);
+    const customer = await context.newPage();
+    await signUp(customer, user);
+    // Wait for the account to exist before closing the browser that's creating it.
+    await expect(customer).toHaveURL(/\/account/);
     await context.close();
 
     await signIn(page, "admin@example.com");

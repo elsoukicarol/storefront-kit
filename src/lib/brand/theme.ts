@@ -1,4 +1,7 @@
 import { mix, readableOn, readableTint } from "./color";
+
+/** The strongest primary tint text sits on (`bg-primary/10`), with a little margin. */
+const PRIMARY_TINT = 0.12;
 import { fontCssVariable } from "./fonts";
 import type { BrandConfig } from "./schema";
 
@@ -25,7 +28,13 @@ export function brandToCssVariables(brand: BrandConfig): Record<`--${string}`, s
     "--primary-foreground": on(colors.primary),
     // Brand colors as text on the page (links, "In stock", "Only 2 left"): darkened or
     // lightened only as far as WCAG AA needs. Fills and buttons keep the exact color.
-    "--primary-text": readableTint(colors.primary, colors.background, colors.foreground),
+    // Primary text also sits on a faint primary tint (`bg-primary/10`, active filter
+    // chips), which is harder to read on than the page, so it's checked against that.
+    "--primary-text": readableTint(
+      colors.primary,
+      mix(colors.primary, colors.background, PRIMARY_TINT),
+      colors.foreground,
+    ),
     "--secondary": colors.secondary,
     "--secondary-foreground": on(colors.secondary),
     "--accent": colors.accent,
