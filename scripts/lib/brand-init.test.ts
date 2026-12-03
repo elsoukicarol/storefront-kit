@@ -46,7 +46,9 @@ describe("example brands", () => {
   });
 
   it("each looks different from the demo and from each other", () => {
-    const vars = [defaultBrand, minimal, bold].map((b) => brandToCssVariables(brandSchema.parse(b)));
+    const vars = [defaultBrand, minimal, bold].map((b) =>
+      brandToCssVariables(brandSchema.parse(b)),
+    );
     for (const key of ["--primary", "--radius", "--brand-font-heading"] as const) {
       expect(new Set(vars.map((v) => v[key])).size, key).toBe(3);
     }
@@ -55,7 +57,12 @@ describe("example brands", () => {
   it.each(Object.keys(examples))("%s ships the logos its config points at", (name) => {
     const files = readdirSync(join(REPO, "examples", `brand-${name}`, "public", "brand"));
     const config = examples[name as keyof typeof examples];
-    for (const path of [config.logo.default, config.logo.inverse, config.logo.mark, config.favicon]) {
+    for (const path of [
+      config.logo.default,
+      config.logo.inverse,
+      config.logo.mark,
+      config.favicon,
+    ]) {
       expect(files).toContain(path!.replace("/brand/", ""));
     }
   });
@@ -69,7 +76,12 @@ describe("buildBrand", () => {
   });
 
   it("uses the answers and fills the rest", () => {
-    const config = buildBrand({ ...answers, primary: "#0E7490", radius: 0.75, headingFont: "lora" });
+    const config = buildBrand({
+      ...answers,
+      primary: "#0E7490",
+      radius: 0.75,
+      headingFont: "lora",
+    });
     expect(config.colors.primary).toBe("#0e7490");
     expect(config.currency).toEqual({ base: "EUR", locale: "en-IE" });
     expect(config.fonts).toEqual({ heading: "lora", body: "inter" });
