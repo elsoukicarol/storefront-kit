@@ -14,7 +14,7 @@ import {
 } from "@/lib/analytics/range";
 
 const chip = "rounded-full border px-3 py-1 text-sm hover:bg-muted";
-const chipActive = "border-primary bg-primary/10 text-primary";
+const chipActive = "border-primary bg-primary/10 text-primary-text";
 
 /**
  * Preset ranges as links, and a custom range as a plain GET form (no

@@ -168,7 +168,7 @@ export function EmptyState({
 
 // Brand tokens only (no fixed palette colors), so badges follow every rebrand.
 const STATUS_STYLES: Record<string, string> = {
-  Active: "bg-primary/10 text-primary",
+  Active: "bg-primary/10 text-primary-text",
   Scheduled: "bg-accent text-accent-foreground",
   Draft: "bg-muted text-muted-foreground",
   Archived: "border-border bg-transparent text-muted-foreground",
@@ -235,7 +235,7 @@ export function Panel({
 
 /** Tones map to theme tokens only, like StatusBadge. */
 const TONE_STYLES = {
-  default: "bg-primary/10 text-primary",
+  default: "bg-primary/10 text-primary-text",
   success: "bg-accent text-accent-foreground",
   warning: "border-primary/40 bg-transparent text-foreground",
   danger: "bg-destructive/10 text-destructive",

@@ -81,7 +81,7 @@ async function OrderView({ params, searchParams }: PageProps<"/order/[token]">) 
             className={
               cancelled
                 ? "mt-1 size-7 shrink-0 text-destructive"
-                : "mt-1 size-7 shrink-0 text-primary"
+                : "mt-1 size-7 shrink-0 text-primary-text"
             }
             aria-hidden
           />

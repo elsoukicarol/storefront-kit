@@ -210,10 +210,11 @@ export function DiscountEditor({
           </fieldset>
           {d.method === "CODE" && (
             <Field label="Code" error={errors.code}>
-              {(id) => (
+              {(id, describedBy) => (
                 <div className="flex gap-2">
                   <Input
                     id={id}
+                    aria-describedby={describedBy}
                     value={d.code}
                     maxLength={32}
                     autoComplete="off"
@@ -237,9 +238,10 @@ export function DiscountEditor({
             label={d.method === "CODE" ? "Internal name" : "Name shown at checkout"}
             error={errors.title}
           >
-            {(id) => (
+            {(id, describedBy) => (
               <Input
                 id={id}
+                aria-describedby={describedBy}
                 value={d.title}
                 maxLength={120}
                 placeholder={d.method === "CODE" ? "e.g. Summer newsletter" : "e.g. Summer sale"}
@@ -254,9 +256,10 @@ export function DiscountEditor({
       <Panel title="Value">
         <div className="grid gap-4 p-4 sm:grid-cols-2">
           <Field label="Type">
-            {(id) => (
+            {(id, describedBy) => (
               <select
                 id={id}
+                aria-describedby={describedBy}
                 className={SELECT}
                 value={d.type}
                 onChange={(e) => set("type", e.target.value as DiscountType)}
@@ -271,9 +274,10 @@ export function DiscountEditor({
           </Field>
           {d.type === "PERCENTAGE" && (
             <Field label="Percentage off" error={errors.value}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Input
                   id={id}
+                  aria-describedby={describedBy}
                   inputMode="decimal"
                   value={percentText}
                   placeholder="15"
@@ -285,9 +289,10 @@ export function DiscountEditor({
           )}
           {d.type === "FIXED_AMOUNT" && (
             <Field label={`Amount off (${currency})`} error={errors.value}>
-              {(id) => (
+              {(id, describedBy) => (
                 <MoneyInput
                   id={id}
+                  aria-describedby={describedBy}
                   currency={currency}
                   nullable
                   value={d.value}
@@ -300,9 +305,10 @@ export function DiscountEditor({
           {d.type === "BUY_X_GET_Y" && (
             <div className="grid gap-4 sm:col-span-2 sm:grid-cols-3">
               <Field label="Customer buys" error={errors.buyQuantity}>
-                {(id) => (
+                {(id, describedBy) => (
                   <Input
                     id={id}
+                    aria-describedby={describedBy}
                     inputMode="numeric"
                     value={counts.buyQuantity}
                     onChange={(e) => setCounts((c) => ({ ...c, buyQuantity: e.target.value }))}
@@ -311,9 +317,10 @@ export function DiscountEditor({
                 )}
               </Field>
               <Field label="…and gets" error={errors.getQuantity}>
-                {(id) => (
+                {(id, describedBy) => (
                   <Input
                     id={id}
+                    aria-describedby={describedBy}
                     inputMode="numeric"
                     value={counts.getQuantity}
                     onChange={(e) => setCounts((c) => ({ ...c, getQuantity: e.target.value }))}
@@ -322,9 +329,10 @@ export function DiscountEditor({
                 )}
               </Field>
               <Field label="At % off (100 = free)" error={errors.getDiscountBps}>
-                {(id) => (
+                {(id, describedBy) => (
                   <Input
                     id={id}
+                    aria-describedby={describedBy}
                     inputMode="decimal"
                     value={getPercentText}
                     onChange={(e) => setGetPercentText(e.target.value)}
@@ -344,9 +352,10 @@ export function DiscountEditor({
         <Panel title="Applies to">
           <div className="grid gap-4 p-4">
             <Field label="Products">
-              {(id) => (
+              {(id, describedBy) => (
                 <select
                   id={id}
+                  aria-describedby={describedBy}
                   className={SELECT}
                   value={d.target}
                   onChange={(e) => set("target", e.target.value as DiscountFormValue["target"])}
@@ -454,9 +463,10 @@ export function DiscountEditor({
       <Panel title="Requirements and limits">
         <div className="grid gap-4 p-4 sm:grid-cols-3">
           <Field label={`Minimum order (${currency})`} error={errors.minSubtotalCents}>
-            {(id) => (
+            {(id, describedBy) => (
               <MoneyInput
                 id={id}
+                aria-describedby={describedBy}
                 currency={currency}
                 nullable
                 placeholder="None"
@@ -466,9 +476,10 @@ export function DiscountEditor({
             )}
           </Field>
           <Field label="Total uses" error={errors.usageLimit}>
-            {(id) => (
+            {(id, describedBy) => (
               <Input
                 id={id}
+                aria-describedby={describedBy}
                 inputMode="numeric"
                 placeholder="Unlimited"
                 value={counts.usageLimit}
@@ -478,9 +489,10 @@ export function DiscountEditor({
             )}
           </Field>
           <Field label="Uses per customer" error={errors.perCustomerLimit}>
-            {(id) => (
+            {(id, describedBy) => (
               <Input
                 id={id}
+                aria-describedby={describedBy}
                 inputMode="numeric"
                 placeholder="Unlimited"
                 value={counts.perCustomerLimit}
@@ -501,9 +513,10 @@ export function DiscountEditor({
       <Panel title="Active dates">
         <div className="grid gap-4 p-4 sm:grid-cols-2">
           <Field label="Starts" error={errors.startsAt}>
-            {(id) => (
+            {(id, describedBy) => (
               <Input
                 id={id}
+                aria-describedby={describedBy}
                 type="datetime-local"
                 value={start}
                 onChange={(e) => setStart(e.target.value)}
@@ -512,9 +525,10 @@ export function DiscountEditor({
             )}
           </Field>
           <Field label="Ends (optional)" error={errors.endsAt}>
-            {(id) => (
+            {(id, describedBy) => (
               <Input
                 id={id}
+                aria-describedby={describedBy}
                 type="datetime-local"
                 value={end}
                 onChange={(e) => setEnd(e.target.value)}

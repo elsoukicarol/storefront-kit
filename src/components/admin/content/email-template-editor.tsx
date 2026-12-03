@@ -116,9 +116,10 @@ export function EmailTemplateEditor({
               </Checkbox>
             )}
             <Field label="Subject" error={errors.subject}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Input
                   id={id}
+                  aria-describedby={describedBy}
                   maxLength={150}
                   {...bind("subject")}
                   ref={bind("subject").ref as React.Ref<HTMLInputElement>}
@@ -130,9 +131,10 @@ export function EmailTemplateEditor({
               label="Preview text (shown after the subject in most inboxes)"
               error={errors.preheader}
             >
-              {(id) => (
+              {(id, describedBy) => (
                 <Input
                   id={id}
+                  aria-describedby={describedBy}
                   maxLength={150}
                   {...bind("preheader")}
                   ref={bind("preheader").ref as React.Ref<HTMLInputElement>}
@@ -141,9 +143,10 @@ export function EmailTemplateEditor({
               )}
             </Field>
             <Field label="Heading" error={errors.heading}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Input
                   id={id}
+                  aria-describedby={describedBy}
                   maxLength={120}
                   {...bind("heading")}
                   ref={bind("heading").ref as React.Ref<HTMLInputElement>}
@@ -152,9 +155,10 @@ export function EmailTemplateEditor({
               )}
             </Field>
             <Field label="Message" error={errors.body}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Textarea
                   id={id}
+                  aria-describedby={describedBy}
                   rows={6}
                   maxLength={5000}
                   {...bind("body")}

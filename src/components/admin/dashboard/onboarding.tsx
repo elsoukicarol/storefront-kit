@@ -39,13 +39,12 @@ export async function OnboardingChecklist() {
       <ol className="grid gap-x-6 p-4 sm:grid-cols-2 lg:grid-cols-3">
         {onboarding.steps.map((step) => (
           <li key={step.id}>
-            <Link
-              href={step.href}
-              className="flex gap-3 rounded-md p-2 hover:bg-muted/50"
-              aria-label={`${step.title}${step.done ? " (done)" : ""}`}
-            >
+            <Link href={step.href} className="flex gap-3 rounded-md p-2 hover:bg-muted/50">
               {step.done ? (
-                <CheckCircle2Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+                <CheckCircle2Icon
+                  className="mt-0.5 size-5 shrink-0 text-primary-text"
+                  aria-hidden
+                />
               ) : (
                 <CircleIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
               )}
@@ -58,6 +57,7 @@ export async function OnboardingChecklist() {
                   }
                 >
                   {step.title}
+                  {step.done && <span className="sr-only"> (done)</span>}
                 </span>
                 <span className="block text-sm text-muted-foreground">{step.description}</span>
               </span>

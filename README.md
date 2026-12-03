@@ -160,6 +160,17 @@ MinIO and other S3-compatible storage).
   is being set up); Vercel preview deployments are kept out automatically. `robots.txt`
   is built at deploy time, so redeploy after changing it.
 
+## Accessibility
+
+- Aims for WCAG 2.2 AA in the storefront and the admin. The main pages are checked with axe
+  on desktop and mobile (`tests/e2e/a11y.spec.ts`), and lint runs the full `jsx-a11y` rule set.
+- Brand colors stay readable: text on brand-colored buttons is black or white, whichever
+  reads, and brand-colored text on the page is darkened or lightened just enough to pass.
+  The brand settings warn when the chosen text and background colors, or the focus outline,
+  don't have enough contrast.
+- Keyboard: a "Skip to content" link, visible focus, and native radio buttons for choices
+  (arrow keys move between them). Animations stop when the device asks for reduced motion.
+
 ## Rebranding
 
 Edit [`brand.config.ts`](brand.config.ts) (name, logo, colors, fonts, radius, currency,

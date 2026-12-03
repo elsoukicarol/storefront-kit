@@ -529,6 +529,37 @@ backorder) RETURNING stock` (rows locked in a fixed order so concurrent checkout
 - Next 16 streams metadata into the body for ordinary browsers and blocks for crawlers
   (by user agent), so crawlers always get it in `<head>`. E2E tests wait for it.
 
+## Accessibility (Phase 6)
+
+Target: WCAG 2.2 AA, storefront and admin.
+
+- **Checks.** `eslint-plugin-jsx-a11y`'s full recommended set runs as errors (Next turns on
+  only a few rules, as warnings). `tests/e2e/a11y.spec.ts` runs axe on every storefront,
+  account and admin page, on desktop and mobile, and tests the keyboard paths below. axe
+  finds roughly a third of real problems, so the rest of this list is checked by hand
+  when a page changes.
+- **Brand colors stay readable whatever the owner picks.** Text on a fill (`*-foreground`)
+  is black or white, whichever reads. Brand colors used as _text_ on the page
+  (`text-primary-text`, `text-accent-text`: links, "In stock", "Only 2 left") come from
+  `readableTint`, which darkens or lightens the color only as far as 4.5:1 needs. Fills,
+  buttons and the focus ring use the exact brand color; the brand editor warns when that
+  color fails 3:1 as a focus ring. Never use `text-primary` or `text-accent` for text.
+- **Skip link** (`SkipLink`) is the first Tab stop in the storefront and admin. It targets
+  `<main id="main" tabIndex={-1}>` so focus really moves, not just the scroll position.
+- **Forms.** Every control with an error has `aria-invalid` and `aria-describedby` pointing
+  at the error text: `TextField`, the admin `Field` (its render prop passes the id), or
+  `useErrorIds()` for rows and custom layouts. Form-level messages are `role="alert"`.
+- **Choices are native radios** (product options, rating, shipping method): one Tab stop
+  per group and arrow keys, with no custom key handling. Product options stretch a
+  transparent radio over the styled label.
+- **Motion.** `prefers-reduced-motion` cuts animations, transitions and smooth scrolling
+  to near zero (not `none`, so dialogs' end events still fire); code that scrolls with JS
+  checks the same media query.
+- **Page titles** are unique per page: Next's route announcer reads `document.title` on
+  client-side navigation.
+- **`global-error.tsx`** replaces the whole document when the root layout fails. It has
+  no app styles, so it uses system colors (`Canvas`/`CanvasText`) and a React `<title>`.
+
 ## Versions (pinned at scaffold time)
 
 | Package    | Version  | Note                                                                                                                        |

@@ -24,6 +24,22 @@ describe("brandToCssVariables", () => {
     }
   });
 
+  it("derives an AA-readable brand text color, even from a light brand color", () => {
+    const light = brandToCssVariables({
+      ...brand,
+      colors: { ...brand.colors, primary: "#38bdf8" },
+    });
+    expect(light["--primary"]).toBe("#38bdf8");
+    expect(contrastRatio(light["--primary-text"]!, light["--background"]!)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(contrastRatio(light["--accent-text"]!, light["--background"]!)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    // Already readable: unchanged.
+    expect(vars["--primary-text"]).toBe("#112233");
+  });
+
   it("emits radius and font variables", () => {
     expect(vars["--radius"]).toBe("0.5rem");
     expect(vars["--brand-font-heading"]).toBe("var(--font-lora)");

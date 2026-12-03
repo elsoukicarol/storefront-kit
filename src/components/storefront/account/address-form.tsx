@@ -102,6 +102,7 @@ export function AddressForm({
           onChange={(e) => setCountry(e.target.value)}
           className="w-full"
           aria-invalid={state.errors?.country ? true : undefined}
+          aria-describedby={state.errors?.country ? `${countryId}-error` : undefined}
         >
           {countries.map((c) => (
             <NativeSelectOption key={c.code} value={c.code}>
@@ -110,7 +111,9 @@ export function AddressForm({
           ))}
         </NativeSelect>
         {state.errors?.country && (
-          <p className="text-sm text-destructive">{state.errors.country}</p>
+          <p id={`${countryId}-error`} className="text-sm text-destructive">
+            {state.errors.country}
+          </p>
         )}
       </div>
       <TextField
@@ -149,6 +152,7 @@ export function AddressForm({
             defaultValue={value("region")}
             className="w-full"
             aria-invalid={state.errors?.region ? true : undefined}
+            aria-describedby={state.errors?.region ? `${regionId}-error` : undefined}
           >
             <NativeSelectOption value="">Select…</NativeSelectOption>
             {regions.map(([code, name]) => (
@@ -158,7 +162,9 @@ export function AddressForm({
             ))}
           </NativeSelect>
           {state.errors?.region && (
-            <p className="text-sm text-destructive">{state.errors.region}</p>
+            <p id={`${regionId}-error`} className="text-sm text-destructive">
+              {state.errors.region}
+            </p>
           )}
         </div>
       ) : (

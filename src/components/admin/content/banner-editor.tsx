@@ -135,9 +135,10 @@ export function BannerEditor({ initial }: { initial: BannerFormValue }) {
       <Panel title="Banner">
         <div className="grid gap-4 p-4 sm:grid-cols-2">
           <Field label="Where it shows" className="sm:col-span-2">
-            {(id) => (
+            {(id, describedBy) => (
               <select
                 id={id}
+                aria-describedby={describedBy}
                 className={SELECT}
                 value={b.placement}
                 onChange={(e) => set("placement", e.target.value as BannerPlacement)}
@@ -151,9 +152,10 @@ export function BannerEditor({ initial }: { initial: BannerFormValue }) {
             )}
           </Field>
           <Field label="Headline" error={errors.title} className="sm:col-span-2">
-            {(id) => (
+            {(id, describedBy) => (
               <Input
                 id={id}
+                aria-describedby={describedBy}
                 value={b.title}
                 maxLength={120}
                 onChange={(e) => set("title", e.target.value)}
@@ -162,9 +164,10 @@ export function BannerEditor({ initial }: { initial: BannerFormValue }) {
             )}
           </Field>
           <Field label="Text (optional)" error={errors.subtitle} className="sm:col-span-2">
-            {(id) => (
+            {(id, describedBy) => (
               <Textarea
                 id={id}
+                aria-describedby={describedBy}
                 rows={2}
                 value={b.subtitle}
                 maxLength={300}
@@ -173,9 +176,10 @@ export function BannerEditor({ initial }: { initial: BannerFormValue }) {
             )}
           </Field>
           <Field label="Button text (optional)" error={errors.ctaLabel}>
-            {(id) => (
+            {(id, describedBy) => (
               <Input
                 id={id}
+                aria-describedby={describedBy}
                 value={b.ctaLabel}
                 maxLength={40}
                 placeholder="Shop now"
@@ -185,9 +189,10 @@ export function BannerEditor({ initial }: { initial: BannerFormValue }) {
             )}
           </Field>
           <Field label="Button link" error={errors.ctaHref}>
-            {(id) => (
+            {(id, describedBy) => (
               <Input
                 id={id}
+                aria-describedby={describedBy}
                 value={b.ctaHref}
                 placeholder="/collections/new-arrivals"
                 onChange={(e) => set("ctaHref", e.target.value)}
@@ -215,9 +220,10 @@ export function BannerEditor({ initial }: { initial: BannerFormValue }) {
       <Panel title="Schedule">
         <div className="grid gap-4 p-4 sm:grid-cols-2">
           <Field label="Starts (optional)" error={errors.startsAt}>
-            {(id) => (
+            {(id, describedBy) => (
               <Input
                 id={id}
+                aria-describedby={describedBy}
                 type="datetime-local"
                 value={start}
                 onChange={(e) => setStart(e.target.value)}
@@ -225,9 +231,10 @@ export function BannerEditor({ initial }: { initial: BannerFormValue }) {
             )}
           </Field>
           <Field label="Ends (optional)" error={errors.endsAt}>
-            {(id) => (
+            {(id, describedBy) => (
               <Input
                 id={id}
+                aria-describedby={describedBy}
                 type="datetime-local"
                 value={end}
                 onChange={(e) => setEnd(e.target.value)}

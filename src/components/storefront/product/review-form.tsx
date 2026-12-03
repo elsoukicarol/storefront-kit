@@ -88,7 +88,7 @@ export function ReviewForm({
       <h3 id={`${id}-heading`} className="font-sans font-semibold">
         {own ? "Edit your review" : "Write a review"}
       </h3>
-      <fieldset>
+      <fieldset aria-describedby={errors.rating ? `${id}-rating-error` : undefined}>
         <legend className="mb-1 text-sm font-medium">Your rating</legend>
         <div className="flex" onMouseLeave={() => setHover(0)}>
           {[1, 2, 3, 4, 5].map((n) => (
@@ -114,7 +114,11 @@ export function ReviewForm({
             </label>
           ))}
         </div>
-        {errors.rating && <p className="mt-1 text-sm text-destructive">{errors.rating}</p>}
+        {errors.rating && (
+          <p id={`${id}-rating-error`} className="mt-1 text-sm text-destructive">
+            {errors.rating}
+          </p>
+        )}
       </fieldset>
       <div className="grid gap-1.5">
         <Label htmlFor={`${id}-title`}>Title (optional)</Label>
@@ -134,8 +138,13 @@ export function ReviewForm({
           maxLength={5000}
           onChange={(e) => setBody(e.target.value)}
           aria-invalid={!!errors.body}
+          aria-describedby={errors.body ? `${id}-body-error` : undefined}
         />
-        {errors.body && <p className="text-sm text-destructive">{errors.body}</p>}
+        {errors.body && (
+          <p id={`${id}-body-error`} className="text-sm text-destructive">
+            {errors.body}
+          </p>
+        )}
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor={`${id}-name`}>Name shown with your review</Label>
@@ -145,8 +154,13 @@ export function ReviewForm({
           maxLength={60}
           onChange={(e) => setName(e.target.value)}
           aria-invalid={!!errors.authorName}
+          aria-describedby={errors.authorName ? `${id}-name-error` : undefined}
         />
-        {errors.authorName && <p className="text-sm text-destructive">{errors.authorName}</p>}
+        {errors.authorName && (
+          <p id={`${id}-name-error`} className="text-sm text-destructive">
+            {errors.authorName}
+          </p>
+        )}
       </div>
       {errors.form && (
         <p className="text-sm text-destructive" role="alert">

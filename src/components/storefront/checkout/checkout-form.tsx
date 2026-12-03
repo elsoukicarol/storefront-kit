@@ -3,7 +3,7 @@
 import { LockIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { cn } from "cn";
@@ -243,7 +243,10 @@ export function CheckoutForm({
       }
       setPlacing(false);
       requestAnimationFrame(() =>
-        messageRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
+        messageRef.current?.scrollIntoView({
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+          block: "center",
+        }),
       );
     } catch {
       setFormMessage("Something went wrong. Nothing was charged. Please try again.");
@@ -538,6 +541,7 @@ function OrderNote({
   onChange: (value: string) => void;
   error?: string;
 }) {
+  const errorId = `${useId()}-error`;
   return (
     <div className="grid gap-1.5">
       <Label htmlFor="customerNote">
@@ -553,8 +557,13 @@ function OrderNote({
         placeholder="Delivery instructions, gift message…"
         className="rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
         aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
       />
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && (
+        <p id={errorId} className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

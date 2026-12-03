@@ -55,13 +55,18 @@ export function ReminderSettingsForm({
             value={delay}
             onChange={(e) => setDelay(e.target.value)}
             aria-invalid={!!error}
+            aria-describedby={error ? `${id}-delay-error` : undefined}
           />
         </div>
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save"}
         </Button>
       </div>
-      {error && <p className="text-destructive">{error}</p>}
+      {error && (
+        <p id={`${id}-delay-error`} className="text-destructive">
+          {error}
+        </p>
+      )}
       <p className="text-muted-foreground">
         Reminders are sent by the scheduled job at <code>/api/cron/abandoned-checkouts</code>. Some
         countries require marketing consent for these emails; check the rules where your customers
@@ -78,7 +83,7 @@ export function SendReminderButton({ cartId, email }: { cartId: string; email: s
       size="sm"
       variant="outline"
       disabled={pending}
-      aria-label={`Send a reminder to ${email}`}
+      aria-label={pending ? undefined : `Send reminder to ${email}`}
       onClick={() =>
         startTransition(async () => {
           const r = await sendCartReminderAction(cartId);

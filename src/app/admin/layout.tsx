@@ -8,6 +8,7 @@ import { AdminNavLinks } from "@/components/admin/nav-links";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SkipLink } from "@/components/ui/skip-link";
 import { Toaster } from "@/components/ui/sonner";
 import { ADMIN_NAV } from "@/lib/admin/nav";
 import { can, isStaffRole } from "@/lib/permissions/permissions";
@@ -69,6 +70,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const brand = await getBrand();
   return (
     <div className="flex min-h-dvh bg-muted/30">
+      <SkipLink />
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 overflow-y-auto border-r bg-background p-4 lg:flex">
         <Link href="/admin" aria-label={`${brand.name} admin home`} className="px-3 pt-1">
           <BrandLogo brand={brand} className="h-7 w-auto" />
@@ -107,7 +109,11 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             </Link>
           </div>
         </header>
-        <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 outline-none sm:px-6"
+        >
           {children}
         </main>
       </div>

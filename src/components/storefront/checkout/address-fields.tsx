@@ -73,6 +73,7 @@ export function AddressFields({
           onChange={(e) => onChange({ ...value, country: e.target.value, region: "" })}
           className="w-full"
           aria-invalid={error("country") ? true : undefined}
+          aria-describedby={error("country") ? `${countryId}-error` : undefined}
         >
           {countries.map((c) => (
             <NativeSelectOption key={c.code} value={c.code}>
@@ -80,7 +81,11 @@ export function AddressFields({
             </NativeSelectOption>
           ))}
         </NativeSelect>
-        {error("country") && <p className="text-sm text-destructive">{error("country")}</p>}
+        {error("country") && (
+          <p id={`${countryId}-error`} className="text-sm text-destructive">
+            {error("country")}
+          </p>
+        )}
       </div>
       <TextField
         label="First name"
@@ -147,6 +152,7 @@ export function AddressFields({
             onChange={set("region")}
             className="w-full"
             aria-invalid={error("region") ? true : undefined}
+            aria-describedby={error("region") ? `${regionId}-error` : undefined}
           >
             <NativeSelectOption value="">Select…</NativeSelectOption>
             {regions.map(([code, name]) => (
@@ -155,7 +161,11 @@ export function AddressFields({
               </NativeSelectOption>
             ))}
           </NativeSelect>
-          {error("region") && <p className="text-sm text-destructive">{error("region")}</p>}
+          {error("region") && (
+            <p id={`${regionId}-error`} className="text-sm text-destructive">
+              {error("region")}
+            </p>
+          )}
         </div>
       ) : (
         <TextField

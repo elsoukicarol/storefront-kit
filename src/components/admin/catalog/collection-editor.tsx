@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { useResetForm } from "@/components/admin/fresh-form";
 import { ImageField } from "@/components/admin/content/image-field";
-import { Field, SearchPicker, SELECT } from "@/components/admin/form-fields";
+import { Field, SearchPicker, SELECT, useErrorIds } from "@/components/admin/form-fields";
 import { Checkbox } from "@/components/admin/orders/order-actions";
 import { Panel, StatusBadge } from "@/components/admin/page";
 import { MoneyInput } from "@/components/admin/products/editor/money-input";
@@ -102,6 +102,7 @@ function RulesBuilder({
   errors: Record<string, string>;
 }) {
   const matchId = useId();
+  const errorId = useErrorIds();
   const setCondition = (i: number, c: RuleCondition) =>
     onChange({ ...rules, conditions: rules.conditions.map((x, j) => (j === i ? c : x)) });
 
@@ -180,6 +181,7 @@ function RulesBuilder({
                       placeholder="e.g. summer"
                       onChange={(e) => setCondition(i, { ...c, value: e.target.value })}
                       aria-invalid={!!error}
+                      aria-describedby={error ? errorId(`rules.conditions.${i}.value`) : undefined}
                     />
                   ) : c.field === "price" ? (
                     <MoneyInput
@@ -216,7 +218,11 @@ function RulesBuilder({
                   <XIcon />
                 </Button>
               </div>
-              {error && <p className="text-sm text-destructive">{error}</p>}
+              {error && (
+                <p id={errorId(`rules.conditions.${i}.value`)} className="text-sm text-destructive">
+                  {error}
+                </p>
+              )}
             </li>
           );
         })}
@@ -367,9 +373,10 @@ export function CollectionEditor({
         <Panel title="Collection">
           <div className="grid gap-4 p-4">
             <Field label="Name" error={errors.title}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Input
                   id={id}
+                  aria-describedby={describedBy}
                   value={c.title}
                   maxLength={120}
                   onChange={(e) => {
@@ -385,9 +392,10 @@ export function CollectionEditor({
               )}
             </Field>
             <Field label="Description (optional)" error={errors.description}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Textarea
                   id={id}
+                  aria-describedby={describedBy}
                   rows={3}
                   maxLength={2000}
                   value={c.description}
@@ -509,9 +517,10 @@ export function CollectionEditor({
             )}
 
             <Field label="Sort products by" error={errors.sortOrder}>
-              {(id) => (
+              {(id, describedBy) => (
                 <select
                   id={id}
+                  aria-describedby={describedBy}
                   className={SELECT}
                   value={c.sortOrder}
                   onChange={(e) => set("sortOrder", e.target.value as CollectionSortValue)}
@@ -535,9 +544,10 @@ export function CollectionEditor({
         >
           <div className="grid gap-4 p-4">
             <Field label="Page title for search" error={errors.seoTitle}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Input
                   id={id}
+                  aria-describedby={describedBy}
                   value={c.seoTitle}
                   maxLength={70}
                   placeholder={c.title}
@@ -546,9 +556,10 @@ export function CollectionEditor({
               )}
             </Field>
             <Field label="Description for search" error={errors.seoDescription}>
-              {(id) => (
+              {(id, describedBy) => (
                 <Textarea
                   id={id}
+                  aria-describedby={describedBy}
                   rows={2}
                   maxLength={160}
                   value={c.seoDescription}
@@ -570,11 +581,12 @@ export function CollectionEditor({
               Feature on the home page
             </Checkbox>
             <Field label="URL handle" error={errors.slug}>
-              {(id) => (
+              {(id, describedBy) => (
                 <div className="flex items-center gap-1 text-sm">
                   <span className="text-muted-foreground">/collections/</span>
                   <Input
                     id={id}
+                    aria-describedby={describedBy}
                     value={c.slug}
                     maxLength={80}
                     className="font-mono"
