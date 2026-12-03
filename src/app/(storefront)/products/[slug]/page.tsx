@@ -10,11 +10,15 @@ import { ProductReviews } from "@/components/storefront/product/reviews";
 import { ReviewSlot } from "@/components/storefront/product/review-slot";
 import { RatingStars } from "@/components/storefront/rating-stars";
 import { WishlistButton } from "@/components/storefront/wishlist-button";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbJsonLd, plainText, productJsonLd } from "@/lib/seo/json-ld";
 import { getWishlistProductIds } from "@/server/account/queries";
 import { getCurrentUser } from "@/server/auth/session";
 import { ancestorsOf } from "@/lib/catalog/categories";
 import { getCategoryTree, getProductBySlug, getRelatedProducts } from "@/server/catalog/queries";
 import { getRequestCurrency } from "@/server/currency";
+import { env } from "@/server/env";
+import { openGraphFor } from "@/server/seo/metadata";
 import { getBrand } from "@/server/settings/brand";
 
 export async function generateMetadata({
@@ -23,15 +27,24 @@ export async function generateMetadata({
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) return {};
-  const image = product.images[0];
+  const description =
+    product.seoDescription ??
+    (product.descriptionHtml ? plainText(product.descriptionHtml, 160) : undefined);
   return {
     title: product.seoTitle ?? product.title,
-    description: product.seoDescription ?? undefined,
+    description,
     alternates: { canonical: `/products/${product.slug}` },
-    openGraph: {
-      type: "website",
-      images: image && !image.url.endsWith(".svg") ? [image.url] : undefined,
-    },
+    openGraph: await openGraphFor({
+      title: product.seoTitle ?? product.title,
+      description,
+      url: `/products/${product.slug}`,
+      images: product.images.slice(0, 4).map((img) => ({
+        url: img.url,
+        alt: img.alt,
+        width: img.width ?? undefined,
+        height: img.height ?? undefined,
+      })),
+    }),
   };
 }
 
@@ -101,9 +114,28 @@ async function ProductContent({ params, searchParams }: PageProps<"/products/[sl
       }))
     : [];
   const variantParam = typeof query.variant === "string" ? query.variant : undefined;
+  const siteUrl = env().NEXT_PUBLIC_SITE_URL;
 
   return (
     <div className="space-y-16">
+      <JsonLd
+        data={[
+          productJsonLd(product, {
+            siteUrl,
+            currency: brand.currency.base,
+            brandName: brand.name,
+            reviews: brand.features.reviews,
+          }),
+          breadcrumbJsonLd(
+            [
+              { name: "Home", path: "/" },
+              ...crumbs.map((c) => ({ name: c.label, path: c.href })),
+              { name: product.title, path: `/products/${product.slug}` },
+            ],
+            siteUrl,
+          ),
+        ]}
+      />
       <ProductView
         product={product}
         ctx={ctx}

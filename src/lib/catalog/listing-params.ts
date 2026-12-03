@@ -122,3 +122,25 @@ export function hasActiveFilters(params: ListingParams): boolean {
     Object.keys(params.attributes).length > 0
   );
 }
+
+/**
+ * Search-engine handling for a listing page: each page of the plain listing is
+ * its own canonical URL (so products on page 2+ are still discovered), while
+ * filtered or re-sorted views duplicate it and are kept out of the index.
+ */
+export function listingSeo(
+  basePath: string,
+  raw: RawSearchParams,
+): { canonical: string; index: boolean } {
+  const params = parseListingParams(raw);
+  const filtered =
+    params.q !== undefined ||
+    params.sort !== undefined ||
+    params.min !== undefined ||
+    params.max !== undefined ||
+    Object.keys(params.attributes).length > 0;
+  return {
+    canonical: params.page > 1 ? `${basePath}?page=${params.page}` : basePath,
+    index: !filtered,
+  };
+}

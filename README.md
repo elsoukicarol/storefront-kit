@@ -146,6 +146,20 @@ Uploaded images are stored on disk in `.data/uploads` by default. For production
 `STORAGE_PROVIDER=s3` and the `S3_*` variables in `.env` (works with AWS S3, Cloudflare R2,
 MinIO and other S3-compatible storage).
 
+## Search engines and sharing
+
+- `robots.txt` lets crawlers into the storefront but not the admin, account, cart or
+  checkout, and lists the sitemaps: `/sitemap/pages.xml` (home, collections, categories,
+  content pages) and `/sitemap/products-N.xml` (10,000 products each, with images).
+- Product pages carry schema.org `Product` data (price and stock per variant, rating) and
+  breadcrumbs; the home page describes the store (`Organization`, `WebSite` with search).
+- Every page has a title, description and canonical URL, and a sharing image: the
+  product or collection image, the one set in Settings → Brand → SEO, or a card generated
+  from the store's name and colors (`/og`). Filtered and sorted listings are `noindex`.
+- Set `ALLOW_INDEXING=false` to keep a store out of search results (for example while it
+  is being set up); Vercel preview deployments are kept out automatically. `robots.txt`
+  is built at deploy time, so redeploy after changing it.
+
 ## Rebranding
 
 Edit [`brand.config.ts`](brand.config.ts) (name, logo, colors, fonts, radius, currency,

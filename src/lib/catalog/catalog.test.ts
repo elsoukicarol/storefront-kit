@@ -4,6 +4,7 @@ import { matchesRules, parseCollectionRules, type RuleSubject } from "./collecti
 import {
   effectiveSort,
   hasActiveFilters,
+  listingSeo,
   parseListingParams,
   serializeListingParams,
   toggleAttribute,
@@ -190,5 +191,31 @@ describe("variant selection", () => {
       Size: "M",
       Color: "Red",
     });
+  });
+});
+
+describe("listingSeo", () => {
+  it("indexes each page of the plain listing under its own URL", () => {
+    expect(listingSeo("/collections/all", {})).toEqual({
+      canonical: "/collections/all",
+      index: true,
+    });
+    expect(listingSeo("/collections/all", { page: "3" })).toEqual({
+      canonical: "/collections/all?page=3",
+      index: true,
+    });
+  });
+
+  it("keeps filtered and re-sorted views out of the index", () => {
+    for (const raw of [{ sort: "price-asc" }, { min: "10" }, { "f.color": "red" }, { q: "mug" }]) {
+      expect(listingSeo("/collections/all", raw)).toEqual({
+        canonical: "/collections/all",
+        index: false,
+      });
+    }
+  });
+
+  it("ignores junk page numbers", () => {
+    expect(listingSeo("/c", { page: "-1" }).canonical).toBe("/c");
   });
 });

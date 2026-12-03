@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { brandToCssVariables, cssVariablesToCss } from "@/lib/brand/theme";
+import { defaultOgImage } from "@/server/seo/metadata";
 import { getBrand } from "@/server/settings/brand";
 
 import { fontVariableClassNames } from "./fonts";
@@ -17,9 +18,12 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       siteName: brand.name,
       type: "website",
-      ...(brand.seo.ogImage ? { images: [brand.seo.ogImage] } : {}),
+      images: [defaultOgImage(brand)],
     },
-    twitter: brand.seo.twitterHandle ? { site: brand.seo.twitterHandle } : undefined,
+    twitter: {
+      card: "summary_large_image",
+      ...(brand.seo.twitterHandle ? { site: brand.seo.twitterHandle } : {}),
+    },
   };
 }
 

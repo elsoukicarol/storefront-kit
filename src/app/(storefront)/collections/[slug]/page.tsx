@@ -3,8 +3,13 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { ProductListing } from "@/components/storefront/catalog/product-listing";
+import { JsonLd } from "@/components/seo/json-ld";
 import { PageHeader } from "@/components/storefront/page-header";
+import { listingSeo } from "@/lib/catalog/listing-params";
+import { breadcrumbJsonLd, collectionPageJsonLd } from "@/lib/seo/json-ld";
 import { getCollectionBySlug } from "@/server/catalog/queries";
+import { env } from "@/server/env";
+import { openGraphFor } from "@/server/seo/metadata";
 import { getBrand } from "@/server/settings/brand";
 
 /** "all" is a virtual collection containing every visible product. */
@@ -17,14 +22,26 @@ async function loadCollection(slug: string) {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: PageProps<"/collections/[slug]">): Promise<Metadata> {
-  const { slug } = await params;
+  const [{ slug }, raw] = await Promise.all([params, searchParams]);
   const collection = await loadCollection(slug);
   if (!collection) return {};
+  const path = `/collections/${slug}`;
+  const seo = listingSeo(path, raw);
+  const description = collection.seoDescription ?? collection.description ?? undefined;
+  const image = "imageUrl" in collection ? collection.imageUrl : null;
   return {
     title: collection.seoTitle ?? collection.title,
-    description: collection.seoDescription ?? collection.description ?? undefined,
-    alternates: { canonical: `/collections/${slug}` },
+    description,
+    alternates: { canonical: seo.canonical },
+    robots: seo.index ? undefined : { index: false, follow: true },
+    openGraph: await openGraphFor({
+      title: collection.seoTitle ?? collection.title,
+      description,
+      url: path,
+      images: [image],
+    }),
   };
 }
 
@@ -32,8 +49,25 @@ async function CollectionContent({ params, searchParams }: PageProps<"/collectio
   const [{ slug }, brand] = await Promise.all([params, getBrand()]);
   const collection = await loadCollection(slug);
   if (!collection) notFound();
+  const path = `/collections/${slug}`;
+  const siteUrl = env().NEXT_PUBLIC_SITE_URL;
   return (
     <>
+      <JsonLd
+        data={[
+          collectionPageJsonLd(
+            { name: collection.title, path, description: collection.description },
+            siteUrl,
+          ),
+          breadcrumbJsonLd(
+            [
+              { name: "Home", path: "/" },
+              { name: collection.title, path },
+            ],
+            siteUrl,
+          ),
+        ]}
+      />
       <PageHeader
         title={collection.title}
         description={collection.description}

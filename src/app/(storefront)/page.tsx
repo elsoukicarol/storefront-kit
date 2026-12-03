@@ -1,6 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import type { Metadata } from "next";
+
+import { JsonLd } from "@/components/seo/json-ld";
+import { storeJsonLd } from "@/lib/seo/json-ld";
+import { env } from "@/server/env";
+import { openGraphFor } from "@/server/seo/metadata";
 
 import { Hero } from "@/components/storefront/home/hero";
 import { PromoBanner } from "@/components/storefront/home/promo-banner";
@@ -29,6 +35,18 @@ async function PricedGrid({
   return <ProductGrid products={products} ctx={ctx} showRating={showRating} />;
 }
 
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = await getBrand();
+  return {
+    alternates: { canonical: "/" },
+    openGraph: await openGraphFor({
+      title: brand.seo.defaultTitle,
+      description: brand.seo.description,
+      url: "/",
+    }),
+  };
+}
+
 export default async function HomePage() {
   const [brand, banners, [promo], collections, bestSellers, categories] = await Promise.all([
     getBrand(),
@@ -42,6 +60,18 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd
+        data={storeJsonLd(
+          {
+            name: brand.name,
+            description: brand.seo.description,
+            logo: brand.logo.mark ?? brand.logo.default,
+            contact: brand.contact,
+            social: brand.social,
+          },
+          env().NEXT_PUBLIC_SITE_URL,
+        )}
+      />
       {banners.length > 0 ? (
         <Hero banners={banners} />
       ) : (

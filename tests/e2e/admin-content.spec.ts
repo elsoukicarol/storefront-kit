@@ -310,6 +310,8 @@ test("brand changes show on the store, with a live preview", async ({ page }, in
     expect(accent).toBe("#7a3cb8");
   } finally {
     await page.goto("/admin/settings/brand");
+    // Wait for the editor before asking whether there's anything to reset.
+    await expect(page.getByRole("button", { name: "Save brand" })).toBeVisible();
     const reset = page.getByRole("button", { name: "Reset to defaults" });
     if (await reset.isVisible()) {
       await reset.click();
