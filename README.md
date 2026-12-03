@@ -1,201 +1,417 @@
 # Storefront Kit
 
-A white-label, full-stack e-commerce template: Next.js 16, TypeScript, Tailwind, shadcn/ui,
-PostgreSQL + Prisma, Stripe. Rebrand it from one config file or from the admin panel.
+A white-label, full-stack e-commerce template: a storefront, checkout and admin panel
+in one Next.js app. Rebrand it from one config file, or let the store owner do it from
+the admin. Built with Next.js 16, TypeScript, Tailwind CSS, shadcn/ui, PostgreSQL +
+Prisma, Auth.js and Stripe.
 
-> 🚧 Work in progress. The full README (screenshots, rebrand guide, deployment) arrives in
-> Phase 7. See [docs/SPEC.md](docs/SPEC.md) for the roadmap and
-> [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for design decisions.
+**Live demo:** _coming soon_ (`https://your-demo-url.example`). Admin at `/admin`. Sign
+in as `owner@example.com` / `demo-password-123` (or `admin@`, `staff@`, `customer@`
+with the same password). The demo takes test payments only: use the built-in test
+payment page, or card `4242 4242 4242 4242` if it's connected to Stripe in test mode.
+
+<table>
+  <tr>
+    <td width="68%"><img src="docs/screenshots/storefront-home.png" alt="Storefront home page with hero banner and new arrivals"></td>
+    <td><img src="docs/screenshots/storefront-mobile.png" alt="Product page on a phone"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/storefront-product.png" alt="Product page with size and color options"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/admin-dashboard.png" alt="Admin dashboard with setup checklist and sales figures"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/admin-brand.png" alt="Admin brand settings with a live preview"></td>
+  </tr>
+</table>
+
+## Contents
+
+- [Quick start](#quick-start)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Rebrand your store](#rebrand-your-store)
+- [Deployment](#deployment)
+- [Design decisions](#design-decisions)
+- [Development](#development)
+- [Contributing](#contributing) and [license](#license)
 
 ## Quick start
 
 Requires Node 22+ and Docker.
 
 ```bash
-cp .env.example .env     # then set AUTH_SECRET: npx auth secret
+git clone https://github.com/elsoukicarol/storefront-kit.git && cd storefront-kit
 npm install
-npm run services:up      # Postgres (localhost:5433) + Mailpit (http://localhost:8025)
-npm run db:migrate
-npm run db:seed          # demo catalog, customers and 90 days of orders
-npm run dev              # http://localhost:3000
+npm run setup   # .env with a new AUTH_SECRET, Postgres + Mailpit in Docker, migrations, demo data
+npm run dev     # http://localhost:3000
 ```
 
-## Scripts
+Then open [localhost:3000](http://localhost:3000) for the store and
+[localhost:3000/admin](http://localhost:3000/admin) for the admin (`owner@example.com` /
+`demo-password-123`). Emails land in Mailpit at [localhost:8025](http://localhost:8025).
 
-| Script                             | What it does                                                                   |
-| ---------------------------------- | ------------------------------------------------------------------------------ |
-| `npm run dev` / `build` / `start`  | Next.js                                                                        |
-| `npm run lint`                     | ESLint + `check:brand` (no hardcoded colors/brand strings in UI)               |
-| `npm run typecheck`                | Route type generation + `tsc`                                                  |
-| `npm test` / `npm run test:e2e`    | Vitest unit tests / Playwright E2E                                             |
-| `npm run db:migrate` / `db:studio` | Prisma migrations / Prisma Studio                                              |
-| `npm run brand:init`               | Set up a new brand interactively, or apply an example with `-- --example bold` |
-| `npm run ci`                       | Everything CI runs before the build                                            |
+`npm run setup` is safe to run again: it never overwrites `.env` values or a database that
+already has data. Checkout works without a Stripe account (see
+[Checkout and payments](#checkout-and-payments)).
 
-## Demo data
+## Features
+
+**Storefront**
+
+- Home page with hero banners and featured collections; nested categories; collections
+  (hand-picked or rule-based); search as you type; filters (price and options such as
+  size or color) and sorting.
+- Product pages with an image gallery, options and variants (size, color…), stock
+  status, reviews with a "Verified purchase" badge, and related products.
+- Slide-out cart that survives sign-in (guest carts merge into the account), wishlist,
+  and prices in several currencies.
+- Customer accounts: order history and tracking, saved addresses, profile, password
+  reset and optional Google sign-in.
+- Content pages (About, FAQ, policies), header and footer menus, an announcement bar and
+  a newsletter signup, all edited in the admin.
+
+**Checkout and payments**
+
+- Guest or signed-in checkout, shipping zones and rates, tax (inclusive or exclusive),
+  and discount codes (percentage, fixed amount, free shipping, buy X get Y).
+- Stripe Checkout (cards, wallets and any method enabled in the Stripe dashboard), cash
+  on delivery and bank transfer. Orders are marked paid only by the Stripe webhook.
+- Stock is reserved when the order is placed, so two buyers can't get the last item.
+- Order confirmation, shipping, refund and abandoned-cart emails; PDF invoices and
+  packing slips.
+
+**Admin**
+
+- **Dashboard**: sales, orders, average order, conversion, customers, refunds and
+  profit, compared with the previous period; charts, top products and customers, a
+  to-do list and CSV exports. New stores get a setup checklist.
+- **Products**: variants, images (drag and drop, alt text), rich-text descriptions, SEO
+  fields, scheduled publishing, bulk actions and CSV import/export.
+- **Inventory** with a history of every change; **categories** and **collections**.
+- **Orders**: fulfil with tracking (emails the customer), full or partial refunds with
+  restocking, cancellations, and manual orders with a payment link for phone or
+  social-media sales.
+- **Customers** with notes, tags and exports; newsletter subscribers.
+- **Marketing**: discounts (codes or automatic, with limits and dates), abandoned
+  checkout reminders, review moderation.
+- **Content**: pages, banners, menus and email templates with a live preview.
+- **Settings**: brand and theme (logo, colors, fonts, corners, with a live preview),
+  shipping, tax and payments.
+- **Staff** with three roles (owner, admin, staff), invitations, and an audit log of
+  every change. Header search finds orders, customers and products.
+
+**Platform**
+
+- Accessible (aims for WCAG 2.2 AA, checked with axe in CI) and fast (partial
+  prerendering, about 220 KB of JavaScript per storefront page, no layout shift).
+- SEO: sitemaps, `robots.txt`, schema.org product data, canonical URLs and generated
+  sharing images.
+- Swappable providers: S3-compatible storage (or local disk), Resend or Mailpit for
+  email, Stripe or the built-in test payment page.
+- 26 unit test suites (Vitest) and 15 end-to-end suites (Playwright, desktop and mobile).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    S[Storefront]
+    A[Admin]
+  end
+
+  subgraph Next["Next.js 16 app (Vercel or Node)"]
+    direction TB
+    R["app/: routes and UI<br/>Server Components, Server Actions"]
+    SV["server/: services, auth guards,<br/>permissions, Prisma, providers"]
+    L["lib/: pure domain logic<br/>money, pricing, discounts, tax,<br/>brand, order rules"]
+    R --> SV --> L
+    R --> L
+  end
+
+  BC[/brand.config.ts/] --> SV
+  S & A --> R
+  SV --> DB[(PostgreSQL<br/>Neon / Supabase)]
+  SV --> ST[(Images<br/>S3 / R2 / disk)]
+  SV --> EM[Email<br/>Resend / Mailpit]
+  SV --> PAY[Stripe Checkout]
+  PAY -- webhook --> R
+  CRON[Vercel Cron] --> R
+```
+
+- **`src/app`**: routes, kept thin (parse the request, call the server layer, render).
+  The storefront, admin, account and checkout are route groups in one app.
+- **`src/server`**: everything that touches the database or the outside world, marked
+  `server-only`. Every admin page, action and API route checks a permission here.
+- **`src/lib`**: pure functions with no Next.js or Prisma imports, unit tested.
+- **`src/components`**: UI built from shadcn/ui. Components use theme tokens only; a
+  lint check rejects hard-coded colors and brand names.
+
+More detail, with the reasoning behind each choice, is in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Rebrand your store
+
+There are two ways to change how the store looks. A developer sets the defaults in code;
+the store owner can change most of them later in the admin, without a deploy. What the
+owner saves wins, one setting at a time.
+
+### As a developer: `brand.config.ts`
+
+The quickest way is the setup wizard:
+
+```bash
+npm run brand:init                       # answer a few questions
+npm run brand:init -- --example bold     # or start from an example: minimal, bold
+```
+
+It asks for the store name, a starting style, colors, fonts, corner roundness, currency
+and contact email, checks that text will be readable on your colors, then writes
+[`brand.config.ts`](brand.config.ts) and (if you like) simple text logos in
+`public/brand/`. Restart `npm run dev` to see it.
+
+Or edit `brand.config.ts` by hand. It's checked when the app starts, so a typo shows a
+clear error instead of a broken page:
+
+```ts
+export default defineBrand({
+  name: "Harbor & Pine",
+  tagline: "Coastal goods, made to last.",
+  logo: {
+    default: "/brand/logo.svg",
+    inverse: "/brand/logo-inverse.svg",
+    mark: "/brand/mark.svg",
+    alt: "Harbor & Pine",
+  },
+  colors: {
+    primary: "#0e7490",
+    accent: "#f59e0b",
+    // also secondary, background, foreground, muted, destructive
+  },
+  fonts: { heading: "lora", body: "inter" },
+  radius: 0.75,
+  currency: { base: "EUR", locale: "en-IE" },
+  features: { reviews: true, wishlist: true, coupons: true, guestCheckout: true },
+  // contact, social, seo, announcement, payments…
+});
+```
+
+- Put logos and images in `public/brand/`. SVG or PNG; a wide logo, a version for dark
+  backgrounds and a square icon (also used as the favicon).
+- Text colors on buttons and links are worked out for you so they stay readable.
+- Fonts are chosen from a bundled set (`src/lib/brand/fonts.ts`), so no font is loaded
+  from a third-party CDN.
+- Content pages (About, FAQ, policies) are seeded with the store name. After changing it,
+  edit them in Admin → Content, or reseed a demo database with `npm run db:reset`.
+- The two [example brands](examples/) show how different the same store can look.
+
+### As the store owner: Admin → Settings → Brand and theme
+
+Sign in as an owner or admin and open **Settings → Brand and theme**. Change the name,
+tagline, logos (upload), colors, fonts, corner roundness, announcement bar, contact
+details, social links, SEO defaults and feature switches. A live preview shows the result
+as you type, and a warning appears if text would be hard to read. **Save brand** updates
+the store immediately; **Reset to defaults** goes back to `brand.config.ts`.
+
+The base currency is the one thing that stays in code, because costs and reports are
+recorded in it. Extra currencies for shoppers (the demo has EUR and GBP) are rows in the
+`Currency` table, each with an exchange rate and a rounding rule; there's no admin screen
+for them yet.
+
+## Deployment
+
+This guide uses Vercel for the app, Neon or Supabase for Postgres, an S3-compatible
+bucket for images and Stripe for payments. Any Node host works too (`npm run build &&
+npm run start`).
+
+### 1. Database (Neon or Supabase)
+
+1. Create a Postgres database.
+   - **Neon**: create a project and copy the **pooled** connection string (the host
+     contains `-pooler`) and the **direct** one.
+   - **Supabase**: Project settings → Database → Connection string. Use the
+     **transaction pooler** (port 6543) for the app and the **direct** connection (port 5432) for migrations.
+2. Create the tables from your machine, with the direct connection string:
+
+   ```bash
+   DATABASE_URL="<direct connection string>" npx prisma migrate deploy
+   ```
+
+3. Optional, for a demo store: `DATABASE_URL="<direct…>" npm run db:seed`. Don't seed a
+   real store: it creates demo customers and orders.
+
+Run `prisma migrate deploy` the same way whenever an update adds a migration.
+
+### 2. Image storage
+
+Vercel's disk doesn't keep files, so uploads need a bucket: AWS S3, Cloudflare R2,
+Supabase Storage or any S3-compatible service. Create a public-read bucket and set
+`STORAGE_PROVIDER=s3` and the `S3_*` variables below.
+
+### 3. Vercel
+
+Import the repository in Vercel (the Next.js preset needs no changes), then add these
+environment variables (see [`.env.example`](.env.example) for every option):
+
+| Variable                                                                                             | Value                                                                 |
+| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `DATABASE_URL`                                                                                       | The **pooled** connection string                                      |
+| `AUTH_SECRET`                                                                                        | `npx auth secret` or `openssl rand -base64 33`                        |
+| `NEXT_PUBLIC_SITE_URL`                                                                               | Your store's URL, e.g. `https://shop.example.com`                     |
+| `STORAGE_PROVIDER`                                                                                   | `s3`                                                                  |
+| `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL` | From your bucket (`S3_ENDPOINT` only for non-AWS)                     |
+| `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM`                                                     | `resend`, your API key, and a sender on a domain verified in Resend   |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`                                                         | See step 4                                                            |
+| `CRON_SECRET`                                                                                        | `openssl rand -hex 32` (protects the scheduled jobs)                  |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`                                                               | Optional Google sign-in                                               |
+| `ALLOW_TEST_PAYMENTS`                                                                                | Only for a public demo without Stripe: `true`. Never on a real store. |
+
+Deploy. The two scheduled jobs in [`vercel.json`](vercel.json) (release unpaid stock,
+send abandoned-checkout reminders) start automatically. The Hobby plan runs them once a
+day; on a paid plan you can run the reminders hourly.
+
+Sign in with the owner account (from the seed, or create a user and set its `role` to
+`OWNER` in the database), then work through the setup checklist on the dashboard.
+
+### 4. Stripe webhook
+
+Orders are marked paid by Stripe's webhook, so the store needs one:
+
+1. In the Stripe dashboard, go to **Developers → Webhooks → Add endpoint**.
+2. URL: `https://<your-domain>/api/webhooks/stripe`.
+3. Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `checkout.session.async_payment_failed`, `checkout.session.expired` and
+   `charge.refunded`.
+4. Copy the signing secret (`whsec_…`) into `STRIPE_WEBHOOK_SECRET`, put your secret key
+   in `STRIPE_SECRET_KEY`, and redeploy.
+5. Check **Admin → Settings → Payments**: it tests the connection. Then place a test order
+   with card `4242 4242 4242 4242` and watch it turn "Paid".
+
+Use test-mode keys until you're ready, then repeat these steps with live keys. Payment
+methods (Apple Pay, Klarna, iDEAL…) are switched on in the Stripe dashboard; no code
+changes are needed.
+
+## Design decisions
+
+The main trade-offs. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the full list.
+
+- **One app, not a headless backend plus a frontend.** The admin, storefront and API share
+  types, validation and the database layer, so there's one thing to deploy. The cost: no
+  separate public API for other clients (a mobile app would need one added).
+- **Brand in a typed config, with database overrides on top.** Developers get a file
+  they can review and version, with errors at startup; owners get a settings page.
+  Overrides are merged key by key, and a stored value that no longer fits the schema is
+  dropped and logged instead of taking the store down.
+- **Readable colors are computed, not trusted.** Owners pick brand colors; the text
+  color on each is chosen (and brand-colored text darkened or lightened) to meet WCAG
+  contrast. Designers lose exact control over those shades, but a store can't become
+  unreadable.
+- **Stripe Checkout instead of a custom card form.** Less PCI scope and every Stripe
+  payment method with no code, at the cost of leaving the site to pay. The webhook is
+  the only thing that marks an order paid, and each event is processed once.
+- **Stock is taken when the order is placed, not when it's paid.** A conditional update
+  in the same transaction means two shoppers can't buy the last item. Unpaid orders give
+  their stock back after a timeout, which needs a scheduled job.
+- **Orders copy everything they need.** Titles, prices, costs, addresses and exchange
+  rates are saved on the order, so editing or deleting a product never changes history.
+  This uses more storage and means reports read from orders, not the catalog.
+- **Money is stored as whole cents in one base currency.** Other currencies have an
+  exchange rate and optional fixed prices per variant. Reports always add up in the base
+  currency, which is why it can't be changed from the admin.
+- **Permissions, not role names, in code.** Three fixed roles map to a permission list
+  that's checked on the server for every admin page and action, and roles are re-read on
+  every request so removed access takes effect at once. Custom roles aren't supported.
+- **Postgres does more work.** Full-text and trigram search, rate limiting and the
+  traffic counter all use Postgres, so there's no search service, Redis or analytics
+  vendor to run. Very large catalogs might outgrow the built-in search.
+- **Built-in test payment page.** Without Stripe keys, checkout uses a stand-in page that
+  behaves like Stripe Checkout. It lets anyone try the full flow and lets CI test it end
+  to end; production refuses it unless `ALLOW_TEST_PAYMENTS=true`.
+- **Next.js Cache Components and partial prerendering.** Catalog and brand reads are
+  cached and invalidated by tag when the admin changes them, and per-visitor parts
+  (cart, currency, stock) stream in. Fast pages, at the cost of being careful about what
+  can be cached.
+
+## Development
+
+### Scripts
+
+| Script                                  | What it does                                                     |
+| --------------------------------------- | ---------------------------------------------------------------- |
+| `npm run setup`                         | First-time setup: `.env`, Docker services, migrations, demo data |
+| `npm run dev` / `build` / `start`       | Next.js                                                          |
+| `npm run lint`                          | ESLint (incl. `jsx-a11y`) + `check:brand` (no hard-coded brand)  |
+| `npm run typecheck`                     | Route type generation + `tsc`                                    |
+| `npm test` / `npm run test:e2e`         | Vitest unit tests / Playwright end-to-end tests                  |
+| `npm run format` / `format:check`       | Prettier                                                         |
+| `npm run ci`                            | Everything CI runs before the build                              |
+| `npm run services:up` / `services:down` | Start or stop Postgres (port 5433) and Mailpit (port 8025)       |
+| `npm run db:migrate` / `db:deploy`      | Create a migration in development / apply migrations             |
+| `npm run db:seed` / `db:reset`          | Load the demo store / wipe the database and load it again        |
+| `npm run db:studio`                     | Prisma Studio                                                    |
+| `npm run brand:init`                    | Set up a new brand, or apply an example with `-- --example bold` |
+
+### Demo data
 
 `npm run db:seed` creates the same store every time: 33 products (including a draft, a
-scheduled and an archived one), 90 variants, collections, content pages, EUR/GBP prices,
-shipping zones, tax rates, discount codes, 80 customers, 200 orders over the last 90
-days and reviews. Product images are generated illustrations in `public/demo/`.
+scheduled and an archived one) with 90 variants, collections, content pages, EUR and GBP
+prices, shipping zones, tax rates, discount codes, 80 customers, 200 orders over the last
+90 days and reviews. Product images are generated illustrations in `public/demo/`.
 
-Demo logins (password `demo-password-123`, override with `SEED_DEMO_PASSWORD`):
-`owner@example.com`, `admin@example.com`, `staff@example.com`, `customer@example.com`.
-The demo customer has an order history and a saved address.
+Demo logins all use the password `demo-password-123` (change it with
+`SEED_DEMO_PASSWORD`): `owner@example.com`, `admin@example.com`, `staff@example.com` and
+`customer@example.com`. The customer has an order history and a saved address.
 
-Emails (welcome/verify, password reset, order confirmations, new-order alerts) land in
-Mailpit at http://localhost:8025.
-Google sign-in appears once `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` are set.
+Catalog reads are cached. After `npm run db:reset`, restart the dev server so it doesn't
+serve data with the old ids. In normal use, admin changes clear the cache themselves.
 
-Catalog reads are cached by Next.js. After `npm run db:reset`, restart the dev server
-so it doesn't serve data with the old ids. In normal use, admin changes invalidate the
-cache automatically.
+### Checkout and payments
 
-## Checkout and payments
+Without Stripe keys, "Continue to payment" opens a built-in **test payment page** (Pay /
+Decline / Cancel) that behaves like Stripe Checkout. Try the codes `WELCOME10`,
+`FREESHIP50` and `SOCKS3FOR2`.
 
-Checkout works out of the box: without Stripe keys, "Continue to payment" opens a built-in
-**test payment page** (Pay / Decline / Cancel) that behaves like Stripe Checkout, so you can
-try the whole flow with no account. Try the codes `WELCOME10`, `FREESHIP50` and
-`SOCKS3FOR2`.
+To use Stripe in test mode locally:
 
-To take real (test-mode) payments with Stripe:
+1. Put your test key in `.env`: `STRIPE_SECRET_KEY=sk_test_…`
+2. Forward webhooks with the [Stripe CLI](https://docs.stripe.com/stripe-cli):
+   `stripe listen --forward-to localhost:3000/api/webhooks/stripe`, copy the `whsec_…` it
+   prints into `STRIPE_WEBHOOK_SECRET`, and restart `npm run dev`.
+3. Pay with `4242 4242 4242 4242`, any future date and any CVC.
 
-1. Put your test keys in `.env`: `STRIPE_SECRET_KEY=sk_test_…`
-2. Forward webhooks locally with the [Stripe CLI](https://docs.stripe.com/stripe-cli):
-   `stripe listen --forward-to localhost:3000/api/webhooks/stripe`, then copy the
-   `whsec_…` it prints into `STRIPE_WEBHOOK_SECRET` and restart `npm run dev`.
-3. Pay with the test card `4242 4242 4242 4242`, any future date and any CVC.
+### Tests
 
-Orders are only marked paid by the webhook, never by the browser coming back.
+- **Unit** (`npm test`): domain logic in `src/lib`, providers and scripts.
+- **End to end** (`npm run test:e2e`): needs the database and runs against
+  `npm run dev` (or reuses one already running). Every test makes its own products and
+  users and removes them afterwards, so the suite runs in parallel on the demo database.
+  [`tests/e2e/critical-paths.spec.ts`](tests/e2e/critical-paths.spec.ts) walks through
+  the four main journeys: a customer buying with a coupon, an admin creating, selling,
+  shipping and refunding a product, an owner rebranding, and staff being kept out of
+  settings. `tests/e2e/a11y.spec.ts` runs axe on the main pages.
+- To test a production build locally: `ALLOW_TEST_PAYMENTS=true npm run build`, then
+  `npm run start`.
 
-## Admin
+### Accessibility and performance
 
-Sign in as `owner@example.com` (password from [Demo data](#demo-data)) and open
-[`/admin`](http://localhost:3000/admin). So far it covers:
+- Aims for WCAG 2.2 AA in the storefront and the admin: a skip link, visible focus,
+  native form controls, labelled errors, reduced motion respected, and readable brand
+  colors whatever the owner picks.
+- On a throttled mid-range phone, storefront pages show their main content in about a
+  second with no layout shift. Run `npx next analyze` to see what's in the bundles.
 
-- **Products**: create, edit, duplicate, archive and delete products with a rich-text
-  description, images (drag and drop, reorder, alt text), options and variants (price,
-  compare-at price, cost, SKU, barcode, weight, starting stock, image), SEO fields and
-  scheduled publishing. The table has search, filters, sorting and bulk actions (publish,
-  unpublish, archive, change price, add to a collection, set stock, delete).
-- **Categories**: nested categories with a description, image and SEO fields; reorder
-  siblings, move a category under another (it can't go under its own subcategory), and
-  delete (subcategories move up a level; products stay, without a category).
-- **Collections**: hand-picked (search products, drag to reorder) or automatic (rules on
-  tag, price and category, with a live count of what matches), sorted by hand, best
-  selling, newest, price or name. Feature collections on the home page and drag them into
-  order.
-- **Inventory**: stock per variant with low/out-of-stock filters, adjustments with a reason
-  (restock, damaged, count correction) and a full history per variant.
-- **CSV import/export**: one row per variant. Every file is checked first and imports are
-  all-or-nothing, with a downloadable error report.
-- **Orders**: filter by status, payment, date, total and customer; search by order number,
-  email or name. The order page shows items, payment, addresses and a timeline with internal
-  notes. Staff move orders through processing → shipped (tracking number and carrier, which
-  emails the customer) → delivered, mark offline payments as received, and cancel. Admins
-  refund fully or partly, with the option to put items back in stock. Printable PDF invoice
-  and packing slip.
-- **Manual orders** for phone or social-media sales: pick products and a customer, set
-  shipping and an optional discount, then email a payment link (valid 24 hours, stock held
-  meanwhile) or record a payment taken another way.
-- **Customers**: search with total spent, order count and last order; notes, tags and
-  disabling an account. CSV export as a marketing list (only people who agreed) or a full
-  record. Newsletter subscribers list and export.
-- **Settings**: shipping zones and rates (flat, by weight, by order total, local pickup,
-  free-shipping thresholds), tax rates by country or state with tax-inclusive or exclusive
-  prices, and payments (Stripe connection check, cash on delivery, bank transfer).
-- **Discounts**: codes or automatic discounts; percentage, fixed amount, free shipping or
-  buy X get Y; for the whole order, specific products or collections; minimum order, usage
-  limits (total and per customer), start and end dates, and whether it combines with
-  another discount. Each discount shows how many orders used it and how much it took off.
-- **Abandoned checkouts**: shoppers who entered their email at checkout but didn't order,
-  with what was in the cart. Send a reminder email by hand, or turn on automatic reminders
-  after a delay you choose. The email links back to the restored cart, and orders that
-  follow are counted as recovered.
-- **Reviews**: signed-in customers review products from the product page (marked "Verified
-  purchase" when they bought it). Reviews wait for approval; staff publish, hide, reply or
-  delete them, one at a time or in bulk. Product ratings update as reviews are published.
-- **Dashboard**: net sales, orders, average order, conversion rate, customers (new and
-  returning), refunds and (for admins) gross profit, for today, the last 7, 30 or 90 days,
-  12 months or any custom dates, each compared with the period before. Charts of sales and
-  orders over time and sales by category; top products and top customers; a to-do list
-  (orders to fulfil, reviews to moderate, low stock) and recent orders. Admins can export
-  every report as CSV (daily sales, products, categories, customers). New stores get a
-  setup checklist (brand, products, shipping, taxes, payments, a test order) that can be
-  hidden.
-- **Content**: pages (rich text, SEO fields, publish/unpublish), home page banners (hero
-  slides with images and a promo strip, scheduled with start and end dates), and the
-  header and footer menus (two levels, reorder with buttons, link suggestions for pages,
-  collections and categories).
-- **Email templates**: edit the subject, preview text, heading and opening message of the
-  order confirmation, shipping, refund and abandoned-cart emails, with placeholders such as
-  `{{order}}` and `{{name}}`, a live preview and a "send me a test" button. Shipping and
-  refund emails can be turned off.
-- **Brand and theme** (Settings): store name, tagline, logos, colors (with a contrast
-  warning), fonts, corner roundness, announcement bar, contact details, social links, SEO
-  defaults and feature switches, with a live preview. Saving updates the store at once;
-  "Reset to defaults" goes back to `brand.config.ts`.
-- **Staff**: invite by email, change roles, deactivate. **Audit log** of every admin change.
-- **Search** in the header finds orders, customers and products.
+### Search engines
 
-Scheduled jobs (`vercel.json`) need `CRON_SECRET` set: `/api/cron/release-reservations`
-frees stock held by unpaid checkouts, and `/api/cron/abandoned-checkouts` sends due
-reminders. Vercel's Hobby plan runs them once a day; on a paid plan, run the reminder job
-hourly so emails go out close to the chosen delay.
+`robots.txt` keeps crawlers out of the admin, account, cart and checkout. Sitemaps are at
+`/sitemap/pages.xml` and `/sitemap/products-N.xml`. Set `ALLOW_INDEXING=false` to keep a
+store out of search results while you set it up; Vercel preview deployments are kept out
+automatically.
 
-Uploaded images are stored on disk in `.data/uploads` by default. For production, set
-`STORAGE_PROVIDER=s3` and the `S3_*` variables in `.env` (works with AWS S3, Cloudflare R2,
-MinIO and other S3-compatible storage).
+## Contributing
 
-## Search engines and sharing
-
-- `robots.txt` lets crawlers into the storefront but not the admin, account, cart or
-  checkout, and lists the sitemaps: `/sitemap/pages.xml` (home, collections, categories,
-  content pages) and `/sitemap/products-N.xml` (10,000 products each, with images).
-- Product pages carry schema.org `Product` data (price and stock per variant, rating) and
-  breadcrumbs; the home page describes the store (`Organization`, `WebSite` with search).
-- Every page has a title, description and canonical URL, and a sharing image: the
-  product or collection image, the one set in Settings → Brand → SEO, or a card generated
-  from the store's name and colors (`/og`). Filtered and sorted listings are `noindex`.
-- Set `ALLOW_INDEXING=false` to keep a store out of search results (for example while it
-  is being set up); Vercel preview deployments are kept out automatically. `robots.txt`
-  is built at deploy time, so redeploy after changing it.
-
-## Accessibility
-
-- Aims for WCAG 2.2 AA in the storefront and the admin. The main pages are checked with axe
-  on desktop and mobile (`tests/e2e/a11y.spec.ts`), and lint runs the full `jsx-a11y` rule set.
-- Brand colors stay readable: text on brand-colored buttons is black or white, whichever
-  reads, and brand-colored text on the page is darkened or lightened just enough to pass.
-  The brand settings warn when the chosen text and background colors, or the focus outline,
-  don't have enough contrast.
-- Keyboard: a "Skip to content" link, visible focus, and native radio buttons for choices
-  (arrow keys move between them). Animations stop when the device asks for reduced motion.
-
-## Performance
-
-- Pages are partially prerendered: the static part arrives at once and personal or live
-  parts (cart, prices in your currency, stock) stream in.
-- On a throttled mid-range phone, storefront pages paint their main content in about a
-  second, with no layout shift. Each page loads about 220 KB of compressed JavaScript,
-  most of it React and Next.js.
-- Product images are resized for the screen they're shown on, and uploads are cached by
-  browsers and CDNs for a year.
-- To see what's in the JavaScript bundles, run `npx next analyze`.
-
-## Rebranding
-
-Run `npm run brand:init` and answer a few questions (name, a starting style, colors,
-fonts, corners, currency, contact email). It writes [`brand.config.ts`](brand.config.ts)
-and can create simple text logos in `public/brand/`. To try one of the
-[example brands](examples/), run `npm run brand:init -- --example minimal` (or `bold`).
-
-You can also edit `brand.config.ts` by hand (name, logo, colors, fonts, radius, currency,
-contact, social, SEO, announcement bar, feature flags) and put assets in `public/brand/`.
-Store owners can change most of it in **Admin → Settings → Brand and theme**; what they
-save is stored in the database and overrides this file, one value at a time. The base
-currency stays a developer setting, because costs and reports are recorded in it.
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-MIT (added in Phase 7).
+[MIT](LICENSE)
