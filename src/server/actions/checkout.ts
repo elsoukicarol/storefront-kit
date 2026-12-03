@@ -5,7 +5,8 @@ import { cookies, headers } from "next/headers";
 import type { z } from "zod";
 
 import type { FieldErrors } from "@/lib/account/schemas";
-import { parseGuestLines, type CartLine } from "@/lib/cart/cart";
+import type { CartLine } from "@/lib/cart/cart";
+import { parseGuestLines } from "@/lib/cart/schemas";
 import { normalizeCode } from "@/lib/checkout/discounts";
 import { placeOrderSchema, quoteRequestSchema } from "@/lib/checkout/schemas";
 import { getCurrentUser, type CurrentUser } from "@/server/auth/session";

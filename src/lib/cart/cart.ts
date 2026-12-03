@@ -4,32 +4,14 @@
  * A cart is just a list of `{ variantId, quantity }` lines. Prices, titles and
  * stock are never stored with it: they are looked up on the server every time
  * the cart is shown, so the client can't influence what anything costs.
+ *
+ * This file runs in the browser too (cart provider, product page), so it must not
+ * import zod: validation of what the browser sends lives in ./schemas.ts.
  */
-import { z } from "zod";
-
 export const MAX_LINE_QUANTITY = 99;
 export const MAX_CART_LINES = 50;
 
 export type CartLine = { variantId: string; quantity: number };
-
-export const cartLineSchema = z.object({
-  variantId: z.string().min(1).max(64),
-  quantity: z.number().int().min(1).max(MAX_LINE_QUANTITY),
-});
-
-/**
- * Lines sent by the browser (from localStorage). Parsed leniently: bad entries
- * are dropped rather than rejecting the whole cart.
- */
-export function parseGuestLines(input: unknown): CartLine[] {
-  if (!Array.isArray(input)) return [];
-  const lines: CartLine[] = [];
-  for (const item of input.slice(0, MAX_CART_LINES * 2)) {
-    const parsed = cartLineSchema.safeParse(item);
-    if (parsed.success) lines.push(parsed.data);
-  }
-  return normalizeLines(lines);
-}
 
 /** Merge duplicate variants, drop empty lines, clamp quantities, cap the line count. */
 export function normalizeLines(lines: readonly CartLine[]): CartLine[] {
@@ -50,21 +32,6 @@ export type CartOp =
   | { type: "set"; variantId: string; quantity: number }
   | { type: "remove"; variantId: string }
   | { type: "clear" };
-
-export const cartOpSchema = z.discriminatedUnion("type", [
-  z.object({
-    type: z.literal("add"),
-    variantId: z.string().min(1).max(64),
-    quantity: z.number().int().min(1).max(MAX_LINE_QUANTITY),
-  }),
-  z.object({
-    type: z.literal("set"),
-    variantId: z.string().min(1).max(64),
-    quantity: z.number().int().min(0).max(MAX_LINE_QUANTITY),
-  }),
-  z.object({ type: z.literal("remove"), variantId: z.string().min(1).max(64) }),
-  z.object({ type: z.literal("clear") }),
-]);
 
 export function applyCartOp(lines: readonly CartLine[], op: CartOp): CartLine[] {
   switch (op.type) {

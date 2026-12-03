@@ -95,7 +95,11 @@ export function ProductView({
       {/* Gallery */}
       <div className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
         <div className="relative aspect-square overflow-hidden rounded-xl bg-muted">
-          <ProductImage image={activeImage} sizes="(min-width: 1024px) 50vw, 100vw" priority />
+          <ProductImage
+            image={activeImage}
+            sizes="(min-width: 1280px) 616px, (min-width: 1024px) 50vw, 100vw"
+            priority
+          />
         </div>
         {product.images.length > 1 && (
           <ul className="grid grid-cols-5 gap-3" aria-label="Product images">
@@ -113,7 +117,10 @@ export function ProductView({
                       : "opacity-80 hover:opacity-100",
                   )}
                 >
-                  <ProductImage image={{ ...image, alt: "" }} sizes="10vw" />
+                  <ProductImage
+                    image={{ ...image, alt: "" }}
+                    sizes="(min-width: 1280px) 120px, (min-width: 1024px) 10vw, 20vw"
+                  />
                 </button>
               </li>
             ))}

@@ -120,7 +120,7 @@ export default async function HomePage() {
                       src={category.imageUrl}
                       alt=""
                       fill
-                      sizes="25vw"
+                      sizes="(min-width: 1280px) 300px, (min-width: 1024px) 25vw, 50vw"
                       className="object-cover opacity-70"
                     />
                   )}

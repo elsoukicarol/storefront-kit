@@ -2,13 +2,8 @@
 
 import { z } from "zod";
 
-import {
-  applyCartOp,
-  cartOpSchema,
-  mergeCarts,
-  parseGuestLines,
-  type CartLine,
-} from "@/lib/cart/cart";
+import { applyCartOp, mergeCarts, type CartLine } from "@/lib/cart/cart";
+import { cartOpSchema, parseGuestLines } from "@/lib/cart/schemas";
 import { getCurrentUser } from "@/server/auth/session";
 import { buildCartView, getSavedCartLines, saveCartLines, type CartView } from "@/server/cart/cart";
 import { getRequestCurrency } from "@/server/currency";

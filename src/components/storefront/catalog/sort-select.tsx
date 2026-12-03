@@ -3,13 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import {
   SORT_OPTIONS,
   serializeListingParams,
@@ -37,31 +31,27 @@ export function SortSelect({
       <label htmlFor="sort" className="text-sm whitespace-nowrap text-muted-foreground">
         Sort by
       </label>
-      <Select
+      <NativeSelect
+        id="sort"
+        size="sm"
+        className="w-48"
         value={current}
         disabled={pending}
-        onValueChange={(value) =>
+        onChange={(e) => {
+          const sort = e.target.value as SortOption;
           startTransition(() =>
-            router.push(
-              `${basePath}${serializeListingParams(withParams(params, { sort: value as SortOption }))}`,
-              {
-                scroll: false,
-              },
-            ),
-          )
-        }
+            router.push(`${basePath}${serializeListingParams(withParams(params, { sort }))}`, {
+              scroll: false,
+            }),
+          );
+        }}
       >
-        <SelectTrigger id="sort" size="sm" className="w-48">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent align="end">
-          {options.map((o) => (
-            <SelectItem key={o.value} value={o.value}>
-              {o.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        {options.map((o) => (
+          <NativeSelectOption key={o.value} value={o.value}>
+            {o.label}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
     </div>
   );
 }

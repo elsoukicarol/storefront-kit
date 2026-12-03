@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 
 import { FormMessage, SubmitButton, TextField } from "@/components/forms/form-fields";
-import { PASSWORD_MIN } from "@/lib/account/schemas";
+import { PASSWORD_MIN } from "@/lib/account/limits";
 import type { FormState } from "@/server/actions/auth";
 import { acceptInviteAction } from "@/server/actions/invite";
 

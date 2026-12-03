@@ -26,7 +26,8 @@ export function Hero({ banners }: { banners: Banner[] }) {
                 src={banner.imageUrl}
                 alt=""
                 fill
-                priority={i === 0}
+                loading={i === 0 ? "eager" : undefined}
+                fetchPriority={i === 0 ? "high" : undefined}
                 sizes="(min-width: 1280px) 1232px, 100vw"
                 unoptimized={banner.imageUrl.endsWith(".svg")}
                 className="object-cover object-right"
