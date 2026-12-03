@@ -24,7 +24,8 @@
     "postinstall": "prisma generate",
     "ci": "npm run lint && npm run format:check && npm run typecheck && npm run test",
     "db:seed": "tsx prisma/seed/index.ts",
-    "db:reset": "npm run db:seed -- --reset"
+    "db:reset": "npm run db:seed -- --reset",
+    "setup": "tsx scripts/setup.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",
@@ -88,5 +89,6 @@
   },
   "engines": {
     "node": ">=22"
-  }
+  },
+  "license": "MIT"
 }

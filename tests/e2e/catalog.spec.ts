@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { visible } from "./helpers";
+
 // Runs against the seeded demo catalog (npm run db:seed).
 
 test.describe("catalog", () => {
@@ -83,7 +85,11 @@ test.describe("catalog", () => {
     // The product's own price (related products below can cost the same).
     const price = page.getByRole("main").getByTestId("price-amount").first();
     await expect(price).toHaveText("$24.00");
-    await page.getByRole("combobox", { name: "Currency" }).selectOption("EUR");
+    // Phones keep the picker in the menu.
+    const menu = page.getByRole("button", { name: "Open menu" });
+    if (await menu.isVisible()) await menu.click();
+    await visible(page.getByRole("combobox", { name: "Currency" })).selectOption("EUR");
+    if (await menu.isVisible()) await page.keyboard.press("Escape");
     await expect(price).toHaveText("€22.99");
     await page.context().clearCookies();
   });

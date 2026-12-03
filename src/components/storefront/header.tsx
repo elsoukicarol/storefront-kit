@@ -29,10 +29,23 @@ export async function Header({ brand }: { brand: BrandConfig }) {
   const links = await getMenu("HEADER");
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
-        <MobileNav links={links} storeName={brand.name} />
-        <Link href="/" className="shrink-0" aria-label={`${brand.name} home`}>
-          <BrandLogo brand={brand} eager className="h-8 w-auto" />
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-4 sm:px-6">
+        <MobileNav links={links} storeName={brand.name}>
+          {/* Phones: no room in the header, so the currency picker lives in the menu. */}
+          <div className="flex items-center justify-between gap-3 sm:hidden">
+            <span className="text-sm text-muted-foreground">Prices in</span>
+            <Suspense fallback={null}>
+              <CurrencyControl />
+            </Suspense>
+          </div>
+        </MobileNav>
+        {/* The logo gives way before the cart does on narrow phones. */}
+        <Link href="/" className="min-w-0" aria-label={`${brand.name} home`}>
+          <BrandLogo
+            brand={brand}
+            eager
+            className="h-8 w-auto max-w-full object-contain object-left"
+          />
         </Link>
 
         <nav aria-label="Main" className="hidden flex-1 lg:block">
@@ -70,7 +83,7 @@ export async function Header({ brand }: { brand: BrandConfig }) {
           </ul>
         </nav>
 
-        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
           <form action="/search" role="search" className="relative hidden sm:block">
             <label htmlFor="header-search" className="sr-only">
               Search products
@@ -92,9 +105,11 @@ export async function Header({ brand }: { brand: BrandConfig }) {
               <SearchIcon />
             </Link>
           </Button>
-          <Suspense fallback={<div className="w-[5.5rem]" />}>
-            <CurrencyControl />
-          </Suspense>
+          <div className="hidden sm:block">
+            <Suspense fallback={<div className="w-[5.5rem]" />}>
+              <CurrencyControl />
+            </Suspense>
+          </div>
           <Suspense fallback={<div className="size-8" />}>
             <AccountMenu wishlist={brand.features.wishlist} />
           </Suspense>

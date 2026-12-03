@@ -4,7 +4,7 @@ import { signIn, uniqueId, withDb } from "./helpers";
 
 /**
  * Admin, Phase 5c (part 2): dashboard, onboarding, content (pages, banners,
- * navigation), brand settings and email templates. Tests that change
+ * navigation) and email templates (brand settings: critical-paths.spec.ts). Tests that change
  * store-wide state run in one project and put things back.
  */
 
@@ -274,51 +274,6 @@ test.describe("content", () => {
       await save(page, "Save menu", "Menu saved.");
     }
   });
-});
-
-test("brand changes show on the store, with a live preview", async ({ page }, info) => {
-  desktopOnly(info);
-  const tagline = `Made slowly ${uniqueId()}`;
-  await signIn(page, "owner@example.com");
-  await page.goto("/admin/settings/brand");
-  try {
-    await page.getByLabel("Tagline").fill(tagline);
-    const preview = page.getByRole("region", { name: "Live preview" });
-    await expect(preview).toContainText(tagline);
-
-    await page.getByLabel("Accent", { exact: true }).fill("#7a3cb8");
-    await expect
-      .poll(() => preview.evaluate((el) => getComputedStyle(el).getPropertyValue("--accent")))
-      .toBe("#7a3cb8");
-
-    // Unreadable text gets a warning (but can still be saved).
-    await page.getByLabel("Text", { exact: true }).fill("#f0f0f0");
-    await expect(page.getByText("Some text may be hard to read")).toBeVisible();
-    await page.getByLabel("Text", { exact: true }).fill("#1c1b19");
-
-    await page.getByLabel("Instagram").fill("not a url");
-    await page.getByRole("button", { name: "Save brand" }).click();
-    await expect(page.getByText(/Invalid URL|valid URL/i).first()).toBeVisible();
-    await page.getByLabel("Instagram").fill("");
-    await save(page, "Save brand", "Brand saved.");
-
-    await page.goto("/");
-    await expect(page.getByRole("contentinfo")).toContainText(tagline);
-    const accent = await page.evaluate(() =>
-      getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),
-    );
-    expect(accent).toBe("#7a3cb8");
-  } finally {
-    await page.goto("/admin/settings/brand");
-    // Wait for the editor before asking whether there's anything to reset.
-    await expect(page.getByRole("button", { name: "Save brand" })).toBeVisible();
-    const reset = page.getByRole("button", { name: "Reset to defaults" });
-    if (await reset.isVisible()) {
-      await reset.click();
-      await page.getByRole("alertdialog").getByRole("button", { name: "Reset brand" }).click();
-      await expect(page.getByText("Brand reset to the defaults.")).toBeVisible();
-    }
-  }
 });
 
 test("edit an email template with a live preview", async ({ page }, info) => {

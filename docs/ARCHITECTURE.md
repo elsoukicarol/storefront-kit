@@ -1,7 +1,7 @@
 # Architecture & design decisions
 
-Living document. It records the decisions approved before Phase 1, and the README's
-"Design decisions" section will be built from it.
+Living document. It records the decisions approved before Phase 1 and those made since; the README's
+"Design decisions" section is a summary of it.
 
 ## Layering
 
@@ -102,7 +102,8 @@ Other top-level folders: `brand.config.ts`, `content/` (default page copy, seede
 ## Roles & permissions
 
 Code checks **permissions**, never role names. The role → permission matrix lives in
-`src/lib/permissions` and is enforced in `requirePermission()` / `adminAction()` on the
+`src/lib/permissions` and is enforced in `requirePermission()` (pages), `withPermission()` (server actions) and
+`guardAdminRequest()` (route handlers) on the
 server for every admin page, server action and route handler.
 
 | Permission                                                          | OWNER | ADMIN |       STAFF       | CUSTOMER |
@@ -596,6 +597,23 @@ immediately and the dynamic parts stream in.
 - **Checking bundles**: `npx next analyze` opens Turbopack's analyzer;
   `next analyze --output --snapshot <name>` then `next analyze export --snapshot <name>`
   writes JSON Lines you can compare between branches.
+
+## Tests and docs (Phase 7)
+
+- `tests/e2e/critical-paths.spec.ts` runs the spec's four journeys end to end, one test
+  each: customer (search → cart → `WELCOME10` → test payment → order in the account),
+  admin (create a product with variants and an image → a shopper buys it → ship with
+  tracking → refund → stock restored), owner (upload a logo, change colors → the
+  storefront's header and CSS variables change) and staff (no Settings or Staff links,
+  and the pages refuse). Payment uses the built-in test provider, since CI has no Stripe
+  account; the Stripe adapter and webhook handling are unit tested.
+- It replaced the brand test in `admin-content.spec.ts`: two tests changing and
+  resetting the store-wide brand in parallel would undo each other.
+- `npm run setup` (`scripts/setup.ts`) brings the quick start down to four commands. It
+  only fills an empty `AUTH_SECRET` and only seeds a database without products, so it's
+  safe to rerun.
+- The phone header didn't fit (the currency picker pushed the cart off screen below
+  452 px). The picker moved into the mobile menu below `sm`, and the logo can shrink.
 
 ## Versions (pinned at scaffold time)
 
