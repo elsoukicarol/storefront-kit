@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AdminMobileNav } from "@/components/admin/mobile-nav";
+import { DemoBanner } from "@/components/demo-banner";
 import { AdminNavLinks } from "@/components/admin/nav-links";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Input } from "@/components/ui/input";
@@ -80,6 +81,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         </Suspense>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
+        <DemoBanner />
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur sm:px-6">
           <Suspense fallback={null}>
             <MobileNav />

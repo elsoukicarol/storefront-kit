@@ -1,16 +1,12 @@
-import type { PrismaClient, Role } from "../../src/generated/prisma/client";
+import type { PrismaClient } from "../../src/generated/prisma/client";
+import { DEMO_ACCOUNTS } from "../../src/lib/demo";
 import { hashPassword } from "../../src/server/auth/password";
 import type { Random } from "./random";
 
 export const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? "demo-password-123";
 
-/** One login per role. All use example.com, which can never receive real email. */
-export const DEMO_ACCOUNTS: { email: string; name: string; role: Role }[] = [
-  { email: "owner@example.com", name: "Olivia Owner", role: "OWNER" },
-  { email: "admin@example.com", name: "Adam Admin", role: "ADMIN" },
-  { email: "staff@example.com", name: "Sam Staff", role: "STAFF" },
-  { email: "customer@example.com", name: "Casey Customer", role: "CUSTOMER" },
-];
+/** One login per role; shared with demo mode (src/lib/demo.ts). */
+export { DEMO_ACCOUNTS };
 
 const FIRST = [
   "Ava",

@@ -1,3 +1,4 @@
+import { DemoBanner } from "@/components/demo-banner";
 import { CartProvider } from "@/components/storefront/cart/cart-provider";
 import { AnnouncementBar } from "@/components/storefront/announcement-bar";
 import { Footer } from "@/components/storefront/footer";
@@ -12,6 +13,7 @@ export default async function StorefrontLayout({ children }: LayoutProps<"/">) {
   return (
     <CartProvider>
       <SkipLink />
+      <DemoBanner />
       <AnnouncementBar announcement={brand.announcement} />
       <Header brand={brand} />
       <main id="main" tabIndex={-1} className="flex-1 outline-none">

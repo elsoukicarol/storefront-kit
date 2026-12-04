@@ -1,0 +1,46 @@
+name: Reset public demo
+
+# The public demo runs on the Neon branch `demo`, a child of `production` (the clean
+# template). Every 6 hours this resets `demo` to its parent, which restores both the
+# database and the `media` bucket, then clears the site's cached data. The banner in
+# src/components/demo-banner.tsx states the same interval.
+#
+# Needs two repository secrets:
+#   NEON_API_KEY      a Neon API key with access to the project
+#   DEMO_CRON_SECRET  the CRON_SECRET set on the Vercel project
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: demo-reset
+  cancel-in-progress: false
+
+env:
+  NEON_PROJECT_ID: jolly-boat-56848312
+  DEMO_BRANCH: demo
+  DEMO_URL: https://storefront-kit-demo.vercel.app
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Reset the demo branch to production
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: npx -y neon@9.12.4 branches reset "$DEMO_BRANCH" --parent --project-id "$NEON_PROJECT_ID"
+
+      - name: Clear the site's cached data
+        env:
+          CRON_SECRET: ${{ secrets.DEMO_CRON_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error --retry 3 --retry-all-errors \
+            -X POST -H "Authorization: Bearer $CRON_SECRET" \
+            "$DEMO_URL/api/cron/demo-reset"

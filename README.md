@@ -5,10 +5,11 @@ in one Next.js app. Rebrand it from one config file, or let the store owner do i
 the admin. Built with Next.js 16, TypeScript, Tailwind CSS, shadcn/ui, PostgreSQL +
 Prisma, Auth.js and Stripe.
 
-**Live demo:** _coming soon_ (`https://your-demo-url.example`). Admin at `/admin`. Sign
-in as `owner@example.com` / `demo-password-123` (or `admin@`, `staff@`, `customer@`
-with the same password). The demo takes test payments only: use the built-in test
-payment page, or card `4242 4242 4242 4242` if it's connected to Stripe in test mode.
+**Live demo:** [storefront-kit-demo.vercel.app](https://storefront-kit-demo.vercel.app).
+Admin at `/admin`. Sign in as `owner@example.com` / `demo-password-123` (or `admin@`,
+`staff@`, `customer@` with the same password). The demo is shared with other visitors
+and resets every 6 hours, so don't enter real personal details. It takes test payments
+only, through the built-in test payment page.
 
 <table>
   <tr>
@@ -377,6 +378,29 @@ Demo logins all use the password `demo-password-123` (change it with
 
 Catalog reads are cached. After `npm run db:reset`, restart the dev server so it doesn't
 serve data with the old ids. In normal use, admin changes clear the cache themselves.
+
+### Running a public demo
+
+The live demo is one shared store that anyone can sign in to. Three pieces keep it usable:
+
+- **`DEMO_MODE=true`** shows a banner on every page, turns off sign-up (whatever visitors
+  type would be visible to everyone), and blocks only what would lock others out or break
+  the store until the next reset: staff management, deactivating customers, payment
+  settings, and changing the demo accounts' passwords ([`src/lib/demo.ts`](src/lib/demo.ts)).
+- **Two Neon branches**: `production` holds the clean store and is never served;
+  the site runs on its child branch `demo`.
+  [`.github/workflows/demo-reset.yml`](.github/workflows/demo-reset.yml) resets `demo` to
+  `production` every 6 hours (database and bucket images, in seconds) and then calls
+  `/api/cron/demo-reset` to clear the cached catalog, content and brand. It needs the
+  repository secrets `NEON_API_KEY` and `DEMO_CRON_SECRET` (the Vercel `CRON_SECRET`).
+- **Migrations reach both branches**: on production deploys,
+  [`scripts/vercel-build.sh`](scripts/vercel-build.sh) migrates the site's database and
+  then `DEMO_TEMPLATE_DATABASE_URL` (the `production` branch's direct connection), so a
+  reset never brings back an old schema.
+
+To change what the demo resets to, edit the `production` branch: with `.env` pointing at
+it, use the admin locally or run `npm run db:reset`. Set `ALLOW_INDEXING=false` so search
+engines skip the demo.
 
 ### Checkout and payments
 

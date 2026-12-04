@@ -9,6 +9,7 @@ import { countryOptions } from "@/lib/account/countries";
 import { getAddresses } from "@/server/account/queries";
 import { getCurrentUser } from "@/server/auth/session";
 import { getShippingZones, shippableCountries } from "@/server/checkout/data";
+import { isDemoMode } from "@/server/env";
 import { getBrand } from "@/server/settings/brand";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
@@ -32,9 +33,11 @@ async function Checkout({ searchParams }: PageProps<"/checkout">) {
           <Button asChild>
             <Link href="/sign-in?callbackUrl=/checkout">Sign in</Link>
           </Button>
-          <Button asChild variant="outline">
-            <Link href="/sign-up?callbackUrl=/checkout">Create account</Link>
-          </Button>
+          {!isDemoMode() && (
+            <Button asChild variant="outline">
+              <Link href="/sign-up?callbackUrl=/checkout">Create account</Link>
+            </Button>
+          )}
         </div>
       </div>
     );
