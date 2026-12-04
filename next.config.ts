@@ -1,8 +1,10 @@
 import type { NextConfig } from "next";
 
+import { resolveStorageEnv } from "./src/lib/storage-env";
+
 /** Uploaded images served from an S3-compatible bucket / CDN must be allowed for next/image. */
 function remoteImagePatterns(): NonNullable<NonNullable<NextConfig["images"]>["remotePatterns"]> {
-  const publicUrl = process.env.S3_PUBLIC_URL;
+  const publicUrl = resolveStorageEnv(process.env).S3_PUBLIC_URL;
   if (!publicUrl) return [];
   try {
     const url = new URL(publicUrl);

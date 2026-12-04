@@ -2,6 +2,8 @@ import "server-only";
 
 import { z } from "zod";
 
+import { resolveStorageEnv } from "@/lib/storage-env";
+
 /**
  * Server environment, validated once on first use. Add variables here (and to
  * .env.example) as features need them; never read process.env elsewhere.
@@ -119,7 +121,7 @@ let cached: Env | undefined;
 
 export function env(): Env {
   if (!cached) {
-    const parsed = refinedSchema.safeParse(process.env);
+    const parsed = refinedSchema.safeParse(resolveStorageEnv(process.env));
     if (!parsed.success) {
       throw new Error(
         `Invalid environment variables:\n${z.prettifyError(parsed.error)}\nSee .env.example.`,

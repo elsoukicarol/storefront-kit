@@ -241,13 +241,24 @@ npm run start`).
 3. Optional, for a demo store: `DATABASE_URL="<direct…>" npm run db:seed`. Don't seed a
    real store: it creates demo customers and orders.
 
-Run `prisma migrate deploy` the same way whenever an update adds a migration.
+On Vercel, production deploys run `prisma migrate deploy` before building (the
+`vercel-build` script), using `DATABASE_URL_UNPOOLED` when it is set. Preview deploys
+skip it, so an unmerged branch never changes the production schema. On other hosts, run
+`prisma migrate deploy` yourself whenever an update adds a migration.
+
+With the Neon CLI, `neon init` links the project and `neon deploy` writes
+`DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct) to `.env`.
 
 ### 2. Image storage
 
-Vercel's disk doesn't keep files, so uploads need a bucket: AWS S3, Cloudflare R2,
-Supabase Storage or any S3-compatible service. Create a public-read bucket and set
-`STORAGE_PROVIDER=s3` and the `S3_*` variables below.
+Vercel's disk doesn't keep files, so uploads need a bucket: Neon Object Storage, AWS S3,
+Cloudflare R2, Supabase Storage or any S3-compatible service. Create a public-read bucket
+and set `STORAGE_PROVIDER=s3` and the `S3_*` variables below.
+
+**Neon:** the `media` bucket is declared in [`neon.ts`](neon.ts); `neon deploy` creates
+it and writes `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID` and
+`AWS_SECRET_ACCESS_KEY`. Then `STORAGE_PROVIDER=s3` and `S3_BUCKET=media` are enough:
+the other `S3_*` values are read from those, and the public URL is `<endpoint>/media`.
 
 ### 3. Vercel
 
@@ -257,10 +268,11 @@ environment variables (see [`.env.example`](.env.example) for every option):
 | Variable                                                                                             | Value                                                                 |
 | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | `DATABASE_URL`                                                                                       | The **pooled** connection string                                      |
+| `DATABASE_URL_UNPOOLED`                                                                              | The **direct** connection string (used by migrations on deploy)       |
 | `AUTH_SECRET`                                                                                        | `npx auth secret` or `openssl rand -base64 33`                        |
 | `NEXT_PUBLIC_SITE_URL`                                                                               | Your store's URL, e.g. `https://shop.example.com`                     |
 | `STORAGE_PROVIDER`                                                                                   | `s3`                                                                  |
-| `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL` | From your bucket (`S3_ENDPOINT` only for non-AWS)                     |
+| `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL` | From your bucket (`S3_ENDPOINT` only for non-AWS; Neon: see step 2)   |
 | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM`                                                     | `resend`, your API key, and a sender on a domain verified in Resend   |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`                                                         | See step 4                                                            |
 | `CRON_SECRET`                                                                                        | `openssl rand -hex 32` (protects the scheduled jobs)                  |
