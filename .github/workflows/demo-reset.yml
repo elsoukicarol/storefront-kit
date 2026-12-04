@@ -37,6 +37,22 @@ jobs:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
         run: npx -y neon@9.12.4 branches reset "$DEMO_BRANCH" --parent --project-id "$NEON_PROJECT_ID"
 
+      # Clearing the cache while the branch is still resetting would let the next visit
+      # cache the old data again, for hours.
+      - name: Wait for the reset to finish
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          for attempt in $(seq 1 30); do
+            state=$(npx -y neon@9.12.4 branches get "$DEMO_BRANCH" --project-id "$NEON_PROJECT_ID" --output json \
+              | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const b=JSON.parse(s);console.log((b.branch??b).current_state)})')
+            echo "Branch state: $state"
+            [ "$state" = "ready" ] && exit 0
+            sleep 5
+          done
+          echo "The demo branch did not become ready in time." >&2
+          exit 1
+
       - name: Clear the site's cached data
         env:
           CRON_SECRET: ${{ secrets.DEMO_CRON_SECRET }}
