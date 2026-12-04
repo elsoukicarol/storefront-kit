@@ -55,6 +55,10 @@ const envSchema = z.object({
   S3_PUBLIC_URL: optional(z.url()),
   // Set by Vercel on its servers.
   VERCEL: optional(z.string()),
+
+  // Public demo: shows a banner, turns off sign-up and blocks the few actions that would
+  // lock other visitors out (see src/lib/demo.ts). Never on a real store.
+  DEMO_MODE: optional(z.enum(["true", "false"])),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -137,6 +141,11 @@ export type PaymentProviderId = "stripe" | "test";
 export function paymentProviderId(): PaymentProviderId {
   const e = env();
   return e.PAYMENT_PROVIDER ?? (e.STRIPE_SECRET_KEY ? "stripe" : "test");
+}
+
+/** Public demo mode (see src/lib/demo.ts). */
+export function isDemoMode(): boolean {
+  return env().DEMO_MODE === "true";
 }
 
 /** Google sign-in is offered only when both credentials are configured. */

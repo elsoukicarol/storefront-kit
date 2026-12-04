@@ -11,9 +11,11 @@ import {
   profileSchema,
 } from "@/lib/account/schemas";
 import { signIn } from "@/server/auth/auth";
+import { DEMO_BLOCKED_MESSAGE, isDemoAccount } from "@/lib/demo";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { getCurrentUser } from "@/server/auth/session";
 import { db } from "@/server/db";
+import { isDemoMode } from "@/server/env";
 import { getBrand } from "@/server/settings/brand";
 
 import type { FormState } from "./auth";
@@ -79,6 +81,7 @@ export async function changePasswordAction(
 ): Promise<FormState> {
   const user = await getCurrentUser();
   if (!user) return SIGNED_OUT;
+  if (isDemoMode() && isDemoAccount(user.email)) return { message: DEMO_BLOCKED_MESSAGE };
   const parsed = changePasswordSchema.safeParse({
     currentPassword: formData.get("currentPassword") ?? "",
     newPassword: formData.get("newPassword"),

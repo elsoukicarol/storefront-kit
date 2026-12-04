@@ -13,7 +13,7 @@ import {
 import { safeCallbackUrl } from "@/lib/account/schemas";
 import { homeFor } from "@/lib/permissions/permissions";
 import { getCurrentUser } from "@/server/auth/session";
-import { googleAuthEnabled } from "@/server/env";
+import { googleAuthEnabled, isDemoMode } from "@/server/env";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false } };
 
@@ -60,15 +60,17 @@ async function SignInContent({ searchParams }: PageProps<"/sign-in">) {
       )}
       {googleAuthEnabled() && <GoogleSignIn callbackUrl={callbackUrl} />}
       <SignInForm callbackUrl={callbackUrl} />
-      <p className="mt-8 text-center text-sm text-muted-foreground">
-        New here?{" "}
-        <Link
-          href={signUpHref}
-          className="font-medium text-foreground underline underline-offset-4"
-        >
-          Create an account
-        </Link>
-      </p>
+      {!isDemoMode() && (
+        <p className="mt-8 text-center text-sm text-muted-foreground">
+          New here?{" "}
+          <Link
+            href={signUpHref}
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            Create an account
+          </Link>
+        </p>
+      )}
     </>
   );
 }

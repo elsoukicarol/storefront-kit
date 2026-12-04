@@ -16,6 +16,7 @@ import {
   signUpSchema,
   type FieldErrors,
 } from "@/lib/account/schemas";
+import { DEMO_BLOCKED_MESSAGE, isDemoAccount } from "@/lib/demo";
 import { homeFor } from "@/lib/permissions/permissions";
 import { signIn, signOut } from "@/server/auth/auth";
 import { hashPassword } from "@/server/auth/password";
@@ -23,7 +24,7 @@ import { getCurrentUser } from "@/server/auth/session";
 import { consumeToken, createToken, TOKEN_TTL_MINUTES } from "@/server/auth/tokens";
 import { db } from "@/server/db";
 import { getEmailBrand, sendEmail } from "@/server/email/send";
-import { env } from "@/server/env";
+import { env, isDemoMode } from "@/server/env";
 import { AUTH_LIMITS, clientIp, consume, rateLimitKey } from "@/server/providers/rate-limit";
 
 export type FormState = {
@@ -33,6 +34,9 @@ export type FormState = {
   /** Echoed back so the form keeps what was typed (never passwords). */
   values?: Record<string, string>;
 };
+
+const DEMO_SIGN_UP_MESSAGE =
+  "Sign-up is turned off in the public demo. Sign in as customer@example.com instead.";
 
 function text(formData: FormData, key: string): string {
   const value = formData.get(key);
@@ -95,6 +99,8 @@ async function sendVerificationEmail(email: string, name: string | null): Promis
 
 export async function signUpAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = { name: text(formData, "name"), email: text(formData, "email") };
+  // The public demo is shared: whatever a visitor types would be visible to everyone.
+  if (isDemoMode()) return { message: DEMO_SIGN_UP_MESSAGE, values };
   const parsed = signUpSchema.safeParse({
     ...values,
     password: text(formData, "password"),
@@ -233,6 +239,7 @@ export async function resetPasswordAction(
       message: "This reset link has expired or was already used. Please request a new one.",
     };
   }
+  if (isDemoMode() && isDemoAccount(email)) return { message: DEMO_BLOCKED_MESSAGE };
 
   await db.user.update({
     where: { id: user.id },

@@ -1,7 +1,9 @@
 import "server-only";
 
+import { DEMO_BLOCKED_MESSAGE, DEMO_BLOCKED_PERMISSIONS } from "@/lib/demo";
 import type { Permission } from "@/lib/permissions/permissions";
 import { assertPermission, PermissionError, type CurrentUser } from "@/server/auth/session";
+import { isDemoMode } from "@/server/env";
 
 /**
  * Result every admin server action returns. Actions never throw to the client:
@@ -31,6 +33,9 @@ export async function withPermission<T>(
 ): Promise<ActionResult<T>> {
   try {
     const user = await assertPermission(permission);
+    if (isDemoMode() && DEMO_BLOCKED_PERMISSIONS.has(permission)) {
+      throw new UserFacingError(DEMO_BLOCKED_MESSAGE);
+    }
     const data = await fn(user);
     return { ok: true, data } as ActionResult<T>;
   } catch (error) {
