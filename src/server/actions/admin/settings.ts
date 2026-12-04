@@ -10,8 +10,12 @@ import {
   shippingZoneSchema,
   taxRateSchema,
 } from "@/lib/settings/commerce";
+import { currencySchema } from "@/lib/settings/currencies";
 import { UserFacingError, withPermission, type ActionResult } from "@/server/admin/action";
 import { resetBrandSettings, saveBrandSettings } from "@/server/admin/settings/brand";
+import { deleteCurrency, moveCurrency, saveCurrency } from "@/server/admin/settings/currencies";
+import { CATALOG_TAG } from "@/server/catalog/queries";
+import { CURRENCIES_CACHE_TAG } from "@/server/currency";
 import { BRAND_CACHE_TAG } from "@/server/settings/brand";
 import {
   checkStripe,
@@ -115,6 +119,42 @@ export async function resetBrandSettingsAction(): Promise<ActionResult> {
   return withPermission("settings.manage", async (user) => {
     await resetBrandSettings(user);
     updateTag(BRAND_CACHE_TAG);
+    refresh();
+  });
+}
+
+// ───────────────────────── Currencies ─────────────────────────
+
+const currencyCodeSchema = z.string().regex(/^[A-Z]{3}$/);
+
+export async function saveCurrencyAction(input: unknown, isNew: boolean): Promise<ActionResult> {
+  return withPermission("settings.manage", async (user) => {
+    await saveCurrency(parse(currencySchema, input), parse(z.boolean(), isNew), user);
+    updateTag(CURRENCIES_CACHE_TAG);
+    refresh();
+  });
+}
+
+export async function deleteCurrencyAction(code: string): Promise<ActionResult> {
+  return withPermission("settings.manage", async (user) => {
+    await deleteCurrency(parse(currencyCodeSchema, code), user);
+    updateTag(CURRENCIES_CACHE_TAG);
+    updateTag(CATALOG_TAG); // its fixed prices are gone
+    refresh();
+  });
+}
+
+export async function moveCurrencyAction(
+  code: string,
+  direction: "up" | "down",
+): Promise<ActionResult> {
+  return withPermission("settings.manage", async (user) => {
+    await moveCurrency(
+      parse(currencyCodeSchema, code),
+      parse(z.enum(["up", "down"]), direction),
+      user,
+    );
+    updateTag(CURRENCIES_CACHE_TAG);
     refresh();
   });
 }

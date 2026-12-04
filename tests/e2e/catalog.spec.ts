@@ -87,8 +87,16 @@ test.describe("catalog", () => {
     await expect(price).toHaveText("$24.00");
     // Phones keep the picker in the menu.
     const menu = page.getByRole("button", { name: "Open menu" });
-    if (await menu.isVisible()) await menu.click();
-    await visible(page.getByRole("combobox", { name: "Currency" })).selectOption("EUR");
+    const picker = visible(page.getByRole("combobox", { name: "Currency" }));
+    if (await menu.isVisible()) {
+      // A click before the page has hydrated does nothing, so retry until the menu opens.
+      await expect(async () => {
+        // Only click while it's closed: a second click would close it again.
+        if (!(await picker.isVisible())) await menu.click();
+        await expect(picker).toBeVisible({ timeout: 2_000 });
+      }).toPass();
+    }
+    await picker.selectOption("EUR");
     if (await menu.isVisible()) await page.keyboard.press("Escape");
     await expect(price).toHaveText("€22.99");
     await page.context().clearCookies();

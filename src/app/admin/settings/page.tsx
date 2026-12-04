@@ -1,4 +1,4 @@
-import { CreditCardIcon, PaletteIcon, PercentIcon, TruckIcon } from "lucide-react";
+import { CoinsIcon, CreditCardIcon, PaletteIcon, PercentIcon, TruckIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -37,6 +37,13 @@ const SECTIONS: {
     title: "Taxes",
     description: "Tax rates by country or state, and whether your prices include tax.",
     icon: PercentIcon,
+    permission: "settings.manage",
+  },
+  {
+    href: "/admin/settings/currencies",
+    title: "Currencies",
+    description: "Other currencies shoppers can see prices and pay in, with exchange rates.",
+    icon: CoinsIcon,
     permission: "settings.manage",
   },
   {

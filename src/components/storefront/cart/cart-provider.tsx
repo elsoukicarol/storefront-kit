@@ -88,13 +88,24 @@ export function restoreGuestCart(lines: readonly CartLine[], checkoutId: string)
   requestCartRefresh();
 }
 
-function readLocal(): CartLine[] {
+function readLocalRaw(): string | null {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    return window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function parseLines(raw: string | null): CartLine[] {
+  try {
     return raw ? (JSON.parse(raw) as CartLine[]) : [];
   } catch {
     return [];
   }
+}
+
+function readLocal(): CartLine[] {
+  return parseLines(readLocalRaw());
 }
 
 function writeLocal(lines: CartLine[] | null) {
@@ -125,8 +136,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const run = useCallback((op?: CartOp): Promise<CartActionResult | null> => {
     const next = queue.current.then(async () => {
       try {
-        const result = await cartAction({ guestLines: readLocal(), op });
-        writeLocal(result.guestLines);
+        const sent = readLocalRaw();
+        const result = await cartAction({ guestLines: parseLines(sent), op });
+        // A plain reload must not overwrite a cart stored meanwhile (another tab, or one
+        // restored from a reminder email): the queued reload picks that up, and writing
+        // this older answer would wipe it. Changes (`op`) always write their result.
+        if (op || readLocalRaw() === sent) writeLocal(result.guestLines);
         setView(result.view);
         cartOwner.current = result.userId;
         // The session changed while this call was in flight: load again for the new one.

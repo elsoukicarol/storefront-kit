@@ -77,10 +77,16 @@ Other top-level folders: `brand.config.ts`, `content/` (default page copy, seede
 
 - One **base currency** (from the brand config) is used for costs, analytics and
   reports.
-- The admin enables extra currencies (`Currency`), each with an exchange rate and a
-  rounding rule (`none`, `whole`, `x.99`, `x.95`).
+- The admin enables extra currencies (`Currency`) in Settings → Currencies, each with an
+  exchange rate and a rounding rule (`none`, `whole`, `x.99`, `x.95`). The rate is kept as
+  a string end to end (`Decimal(18, 8)` in the database) so it isn't rounded through a
+  float. Hiding a currency keeps its fixed prices; removing it deletes them (cascade) and
+  shoppers who chose it fall back to the base currency. Orders keep their own copy of
+  the currency and rate, so neither affects past orders. Saving updates the `currencies`
+  cache tag (and `catalog` on removal).
 - Each variant has a base price plus **optional manual prices per currency**
   (`VariantPrice`). If there's no manual price, the base price is converted and rounded.
+  The seed creates some; the product editor doesn't edit them yet.
 - Shipping rates and fixed-amount discounts are stored in base currency and converted the
   same way.
 - The customer picks a currency (cookie, or saved on the user). The cart, checkout and
@@ -614,6 +620,19 @@ immediately and the dynamic parts stream in.
   safe to rerun.
 - The phone header didn't fit (the currency picker pushed the cart off screen below
   452 px). The picker moved into the mobile menu below `sm`, and the logo can shrink.
+
+## Follow-ups after Phase 7
+
+- **Currencies screen** (Settings → Currencies): see [Multi-currency](#multi-currency).
+- **Guest cart race**: a cart reload that started before a cart was restored from a
+  reminder email (in practice, the header's sign-in state arriving late) answered with
+  the old, empty cart and wiped the restored one. Server actions run one at a time, so
+  the reload waited behind the restore with stale input. A plain reload now only writes
+  the stored guest cart back if it hasn't changed since the request was sent; changes
+  (add, remove) still always write. Covered by an e2e test that fails without the fix.
+- **Brand text on brand tints**: `--primary-text` is now made readable against a 12%
+  primary tint rather than the page background, because active filter chips put it on
+  `bg-primary/10`. With some colors (e.g. `#0e7490`) the text was 4.45:1 there.
 
 ## Versions (pinned at scaffold time)
 

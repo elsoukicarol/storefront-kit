@@ -252,6 +252,50 @@ test.describe("reviews", () => {
 });
 
 test.describe("abandoned checkouts", () => {
+  test("a cart reload during the restore doesn't wipe the restored cart", async ({ browser }) => {
+    const product = await testProduct();
+    const email = `restore-${uniqueId()}@example.com`;
+    cleanup.emails.push(email);
+    const first = await browser.newContext();
+    await startCheckout(await first.newPage(), product.slug, email);
+    const token = `e2e-restore-${uniqueId()}-${uniqueId()}-${uniqueId()}`;
+    await expect
+      .poll(() =>
+        withDb(async (db) => {
+          const { rowCount } = await db.query(
+            `UPDATE "Cart" SET "recoveryToken" = $1 WHERE email = $2 AND "userId" IS NULL AND "checkoutStartedAt" IS NOT NULL`,
+            [token, email],
+          );
+          return rowCount;
+        }),
+      )
+      .toBe(1);
+    await first.close();
+
+    // While the restore is on its way, something asks the cart to reload (in real life:
+    // the header's sign-in state arriving late). That reload read the still-empty cart,
+    // and its answer used to wipe the restored one.
+    const second = await browser.newContext();
+    const back = await second.newPage();
+    await randomIp(back);
+    let reloaded = false;
+    await back.route("**/cart/recover/**", async (route) => {
+      if (route.request().method() === "POST" && route.request().postData()?.includes(token)) {
+        reloaded = true;
+        await back.evaluate(() => window.dispatchEvent(new Event("cart:refresh")));
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+      await route.continue();
+    });
+    await back.goto(`/cart/recover/${token}`);
+    await expect(back).toHaveURL(/\/checkout$/);
+    expect(reloaded).toBe(true);
+    await expect(visible(back.getByText(product.title).first())).toBeVisible();
+    await back.reload();
+    await expect(visible(back.getByText(product.title).first())).toBeVisible();
+    await second.close();
+  });
+
   test("a guest leaves checkout, gets a reminder, restores the cart and orders", async ({
     page,
     browser,
